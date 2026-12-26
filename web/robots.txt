@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://prismwall-gy3hhf5kia-as.a.run.app/sitemap.xml

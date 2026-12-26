@@ -1,11 +1,11 @@
 {
-    "name": "prismwall",
-    "short_name": "prismwall",
-    "start_url": ".",
+    "name": "PrismWall — Wallpaper Studio",
+    "short_name": "PrismWall",
+    "start_url": "/",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0D0F14",
+    "theme_color": "#0D0F14",
+    "description": "Curated multi-style wallpaper sets (1,100+ designs), iOS-style lock screen studio, and full gallery photo editor.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

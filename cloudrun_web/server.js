@@ -36,6 +36,8 @@ const NO_CACHE_FILES = new Set([
   '/flutter_bootstrap.js',
   '/manifest.json',
   '/version.json',
+  '/robots.txt',
+  '/sitemap.xml',
 ]);
 
 function sendFile(req, res, filePath, urlPath) {
