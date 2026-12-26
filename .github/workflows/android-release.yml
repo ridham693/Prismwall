@@ -1,0 +1,72 @@
+name: Build & Publish Android Release APKs
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release tag name (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter 3.50.0
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build split-ABI release APKs
+        run: flutter build apk --release --split-per-abi
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd build/app/outputs/flutter-apk
+          sha256sum app-arm64-v8a-release.apk app-armeabi-v7a-release.apk app-x86_64-release.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag_name || github.ref_name }}
+          name: PrismWall ${{ inputs.tag_name || github.ref_name }}
+          generate_release_notes: true
+          body: |
+            ## PrismWall ${{ inputs.tag_name || github.ref_name }}
+
+            Curated multi-style wallpaper sets, live mobile design studio, iOS-style lock screen customizer, and full gallery photo editor.
+
+            - **Live Web App:** https://prismwall-gy3hhf5kia-as.a.run.app
+
+            ### Android APK Downloads
+            - `app-arm64-v8a-release.apk` — recommended for most modern Android phones
+            - `app-armeabi-v7a-release.apk` — older 32-bit ARM devices
+            - `app-x86_64-release.apk` — Android emulators and x86_64 tablets
+            - `SHA256SUMS.txt` — SHA-256 checksums for all APKs
+          files: |
+            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+            build/app/outputs/flutter-apk/app-x86_64-release.apk
+            build/app/outputs/flutter-apk/SHA256SUMS.txt
