@@ -1,0 +1,45 @@
+# PrismWall
+
+Curated multi-style wallpaper sets, live mobile design studio, iOS-style lock screen customizer, and full gallery photo editor — built with Flutter.
+
+- **Live Web App:** https://prismwall-gy3hhf5kia-as.a.run.app
+- **Android APK Releases:** https://github.com/ridham693/Prismwall/releases/latest
+
+## Features
+
+- **1,102 Wallpapers (Lightweight App Size)**
+  - 12 bespoke 9:16 artworks across Minimalist, Abstract 3D, Anime, AMOLED/Cyber-Neon, Nature, and Botanical styles.
+  - 10 deduplicated free-license / public-domain photographs from Wikimedia Commons & NASA/ESA/STScI.
+  - 1,080 deterministic procedural wallpapers generated on-device across 10 pattern styles and 24 palettes.
+- **Full Gallery Photo Editor**
+  - Import any photo from your gallery and customize it with 10 filter presets, 4×5 color grading (brightness, exposure, contrast, saturation, warmth, tint, fade), blur, dim, vignette, film grain, top scrim, color wash, tilt/flip controls, caption overlays, and 6 frame styles with live Before/After compare.
+- **iOS-Style Lock Screen & Theme Studio**
+  - 4 live app design themes (*Obsidian*, *AMOLED*, *Paper Studio*, *Botanical*), corner styles, grid densities, 6 lock screen clock styles, lock widget strips, Dynamic Island / punch-hole previews, and clock tint controls.
+- **Real Android Wallpaper Applying**
+  - Native `MethodChannel` integration with Android's `WallpaperManager` supporting Home screen, Lock screen, and Pair Blur modes, plus saving rendered 1080×1920 PNGs to `Pictures/PrismWall`. *(iOS and Web browsers restrict direct system wallpaper changes and provide save/preview fallbacks.)*
+
+## Android Downloads
+
+Download the latest split-ABI APK from the [Releases](https://github.com/ridham693/Prismwall/releases/latest) page:
+
+- `app-arm64-v8a-release.apk` — recommended for most modern Android phones
+- `app-armeabi-v7a-release.apk` — older 32-bit ARM Android devices
+- `app-x86_64-release.apk` — Android emulators and x86_64 tablets
+
+## Development
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+
+# Build split-ABI Android release APKs
+flutter build apk --release --split-per-abi
+
+# Build web release bundle
+flutter build web --release
+```
+
+## Attribution
+
+Included photographic wallpapers (`assets/wallpapers/web_*.jpg`) are sourced from Wikimedia Commons and NASA/ESA/STScI under Public Domain, CC0, CC BY 2.0, or CC BY-SA 4.0 licenses.
