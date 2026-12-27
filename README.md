@@ -7,9 +7,9 @@ Curated multi-style wallpaper sets, live mobile design studio, iOS-style lock sc
 
 ## Features
 
-- **1,102 Wallpapers (Lightweight App Size)**
+- **1,110 Wallpapers (Lightweight App Size)**
   - 12 bespoke 9:16 artworks across Minimalist, Abstract 3D, Anime, AMOLED/Cyber-Neon, Nature, and Botanical styles.
-  - 10 deduplicated free-license / public-domain photographs from Wikimedia Commons & NASA/ESA/STScI.
+  - 18 deduplicated free-license / public-domain photographs & fine-art prints from Wikimedia Commons & NASA/ESA/STScI (including ukiyo-e, Monet, solar eclipse, iridescent macro, slot canyon, Tokyo night, volcano lava, and Taj Mahal sunrise).
   - 1,080 deterministic procedural wallpapers generated on-device across 10 pattern styles and 24 palettes.
 - **Full Gallery Photo Editor**
   - Import any photo from your gallery and customize it with 10 filter presets, 4×5 color grading (brightness, exposure, contrast, saturation, warmth, tint, fade), blur, dim, vignette, film grain, top scrim, color wash, tilt/flip controls, caption overlays, and 6 frame styles with live Before/After compare.

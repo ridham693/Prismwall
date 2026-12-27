@@ -353,6 +353,137 @@ class WallpaperCatalog {
       resolution: '720 × 1280',
       aspectRatio: 0.62,
     ),
+    // 8 additional copyright-free / Public Domain / CC-licensed wallpapers in distinct styles
+    WallpaperItem(
+      id: 'web_soap_bubble',
+      title: 'Iridescent Sphere',
+      subtitle: 'Macro oil-film rainbow on OLED',
+      category: WallpaperCategory.abstract3d,
+      tones: [ColorTone.dark, ColorTone.cool],
+      palette: [Color(0xFF05070A), Color(0xFF2896E8), Color(0xFFF7C948), Color(0xFFE04848)],
+      setId: 'set_elemental',
+      isLightTop: false,
+      description:
+          'Microscopic lipid islands gleaming with rainbow interference colors on pitch-black background. Licensed CC BY 4.0 via Wikimedia Commons.',
+      assetPath: 'assets/wallpapers/web_soap_bubble.jpg',
+      artist: 'KarlGaff · CC BY 4.0',
+      resolution: '720 × 1280',
+      aspectRatio: 0.58,
+      isFeatured: true,
+    ),
+    WallpaperItem(
+      id: 'web_taj_sunrise',
+      title: 'Taj First Light',
+      subtitle: 'Archway framed marble monument',
+      category: WallpaperCategory.minimalist,
+      tones: [ColorTone.warm, ColorTone.dark],
+      palette: [Color(0xFF1D1612), Color(0xFF7D5C3E), Color(0xFFD6B485), Color(0xFF4A3829)],
+      setId: 'set_fine_art',
+      isLightTop: false,
+      description:
+          'Symmetrical sandstone archway framing the Taj Mahal bathed in warm golden dawn light, Agra. Licensed CC BY 4.0 via Wikimedia Commons.',
+      assetPath: 'assets/wallpapers/web_taj_sunrise.jpg',
+      artist: 'Philip Nalangan · CC BY 4.0',
+      resolution: '720 × 1280',
+      aspectRatio: 0.60,
+      isFeatured: true,
+    ),
+    WallpaperItem(
+      id: 'web_antelope_canyon',
+      title: 'Sandstone Wave',
+      subtitle: 'Lower Antelope slot canyon',
+      category: WallpaperCategory.nature,
+      tones: [ColorTone.warm, ColorTone.neutral],
+      palette: [Color(0xFF624C56), Color(0xFFB56E5C), Color(0xFFD8D6E0), Color(0xFF432828)],
+      setId: 'set_world_sky',
+      isLightTop: false,
+      description:
+          'Fluid terracotta curves of Lower Antelope Canyon opening upward into pale desert sky. Licensed CC BY-SA 4.0 via Wikimedia Commons.',
+      assetPath: 'assets/wallpapers/web_antelope_canyon.jpg',
+      artist: 'Pietz · CC BY-SA 4.0',
+      resolution: '720 × 1280',
+      aspectRatio: 0.58,
+    ),
+    WallpaperItem(
+      id: 'web_solar_eclipse',
+      title: 'Corona Eclipse',
+      subtitle: 'Monochrome solar totality',
+      category: WallpaperCategory.amoled,
+      tones: [ColorTone.dark, ColorTone.neutral],
+      palette: [Color(0xFF0A0B0E), Color(0xFF595A5E), Color(0xFFC2C6CC), Color(0xFF282A2E)],
+      setId: 'set_elemental',
+      isLightTop: false,
+      description:
+          'Razor-sharp lunar silhouette radiating fine silver corona streamers during a total solar eclipse. Licensed CC BY-SA 4.0 via Wikimedia Commons.',
+      assetPath: 'assets/wallpapers/web_solar_eclipse.jpg',
+      artist: 'Michael S Adler · CC BY-SA',
+      resolution: '720 × 1280',
+      aspectRatio: 0.60,
+    ),
+    WallpaperItem(
+      id: 'web_hiroshige_rain',
+      title: 'Edo Bridge Rain',
+      subtitle: '1857 ukiyo-e woodblock print',
+      category: WallpaperCategory.anime,
+      tones: [ColorTone.cool, ColorTone.warm],
+      palette: [Color(0xFF39596E), Color(0xFF7B939B), Color(0xFFD6CEB8), Color(0xFFA94432)],
+      setId: 'set_fine_art',
+      isLightTop: false,
+      description:
+          'Sudden Shower over Shin-Ōhashi Bridge and Atake by Utagawa Hiroshige (1857). Public Domain via Wikimedia Commons.',
+      assetPath: 'assets/wallpapers/web_hiroshige_rain.jpg',
+      artist: 'Hiroshige · Public Domain',
+      resolution: '720 × 1280',
+      aspectRatio: 0.62,
+    ),
+    WallpaperItem(
+      id: 'web_monet_lilies',
+      title: 'Water Lily Pond',
+      subtitle: 'Impressionist oil painting',
+      category: WallpaperCategory.botanical,
+      tones: [ColorTone.emerald, ColorTone.cool],
+      palette: [Color(0xFF5E6963), Color(0xFF7E8885), Color(0xFFD2D8D3), Color(0xFF9E8A98)],
+      setId: 'set_fine_art',
+      isLightTop: false,
+      description:
+          'Pond with Water Lilies painted by Claude Monet — lush atmospheric brushwork mirroring sky and blossoms. Public Domain via Wikimedia Commons.',
+      assetPath: 'assets/wallpapers/web_monet_lilies.jpg',
+      artist: 'Claude Monet · Public Domain',
+      resolution: '720 × 1280',
+      aspectRatio: 0.64,
+    ),
+    WallpaperItem(
+      id: 'web_tokyo_night',
+      title: 'Ueno Midnight',
+      subtitle: 'Tokyo neon alley streetscape',
+      category: WallpaperCategory.amoled,
+      tones: [ColorTone.dark, ColorTone.warm],
+      palette: [Color(0xFF0E1318), Color(0xFFE0642C), Color(0xFF2FA3A8), Color(0xFF303D3F)],
+      setId: 'set_midnight_neon',
+      isLightTop: false,
+      description:
+          'Glowing amber and teal signs lining Ameya-Yokocho shopping street after dark in Ueno, Tokyo. Licensed CC0 Public Domain via Wikimedia Commons.',
+      assetPath: 'assets/wallpapers/web_tokyo_night.jpg',
+      artist: 'DLKR · CC0',
+      resolution: '720 × 1280',
+      aspectRatio: 0.60,
+    ),
+    WallpaperItem(
+      id: 'web_stromboli_lava',
+      title: 'Night Eruption',
+      subtitle: 'Volcanic molten arcs',
+      category: WallpaperCategory.amoled,
+      tones: [ColorTone.dark, ColorTone.warm],
+      palette: [Color(0xFF140606), Color(0xFF8C1414), Color(0xFFD55027), Color(0xFFFFB240)],
+      setId: 'set_elemental',
+      isLightTop: false,
+      description:
+          'Fiery volcanic eruption spraying glowing lava arcs against a dark nocturnal sky on Stromboli Island. Licensed CC BY-SA 3.0 via Wikimedia Commons.',
+      assetPath: 'assets/wallpapers/web_stromboli_lava.jpg',
+      artist: 'Wolfgang Beyer · CC BY-SA',
+      resolution: '720 × 1280',
+      aspectRatio: 0.58,
+    ),
   ];
 
   static const List<List<Color>> studioPalettes = [
@@ -407,7 +538,7 @@ class WallpaperCatalog {
   ];
 
   /// Lazily generated library of 1,080 lightweight procedural wallpapers
-  /// (< 80 KB in memory / ~0 MB extra APK size!) + 12 bespoke generated artworks = 1,092 total.
+  /// + 12 bespoke generated artworks + 18 free-license web wallpapers = 1,110 total.
   static final List<WallpaperItem> wallpapers = _buildCatalog();
 
   static List<WallpaperItem> _buildCatalog() {
@@ -526,7 +657,7 @@ class WallpaperCatalog {
       description:
           'Battery-friendly deep dark scenes engineered for crisp AMOLED contrast without visual clutter.',
       category: WallpaperCategory.amoled,
-      wallpaperIds: ['amoled_prism', 'amoled_cyber', 'abs_liquid'],
+      wallpaperIds: ['amoled_prism', 'amoled_cyber', 'web_tokyo_night'],
       accent: Color(0xFF4FD1C5),
     ),
     WallpaperSet(
@@ -562,12 +693,32 @@ class WallpaperCatalog {
     WallpaperSet(
       id: 'set_world_sky',
       title: 'World & Sky',
-      tagline: 'Iceland coasts, lavender & balloons',
+      tagline: 'Iceland coasts, canyons & balloons',
       description:
-          'Real-world free-license travel photography spanning volcanic shores, turquoise lagoons, waterfalls, and sunrise skies.',
+          'Real-world free-license travel photography spanning volcanic shores, turquoise lagoons, sandstone canyons, waterfalls, and sunrise skies.',
       category: WallpaperCategory.nature,
-      wallpaperIds: ['web_ocean_aerial', 'web_basalt_beach', 'web_cappadocia_balloons'],
+      wallpaperIds: ['web_ocean_aerial', 'web_antelope_canyon', 'web_cappadocia_balloons'],
       accent: Color(0xFF578DA6),
+    ),
+    WallpaperSet(
+      id: 'set_fine_art',
+      title: 'Fine Art Archive',
+      tagline: 'Ukiyo-e, Monet & marble heritage',
+      description:
+          'Timeless Public Domain masterpieces and architectural photography spanning 1857 Japanese woodblocks, Impressionist oil, and golden dawn marble.',
+      category: WallpaperCategory.minimalist,
+      wallpaperIds: ['web_taj_sunrise', 'web_hiroshige_rain', 'web_monet_lilies'],
+      accent: Color(0xFFD6B485),
+    ),
+    WallpaperSet(
+      id: 'set_elemental',
+      title: 'Elemental Contrast',
+      tagline: 'Iridescent macro, lava & eclipse',
+      description:
+          'High-contrast free-license science and nature photography engineered to pop vividly on dark OLED displays.',
+      category: WallpaperCategory.amoled,
+      wallpaperIds: ['web_soap_bubble', 'web_stromboli_lava', 'web_solar_eclipse'],
+      accent: Color(0xFFD55027),
     ),
   ];
 

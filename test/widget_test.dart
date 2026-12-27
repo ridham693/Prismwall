@@ -79,7 +79,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.explore_outlined));
     await tester.pumpAndSettle();
     expect(find.textContaining('Paper Studio theme', skipOffstage: false), findsOneWidget);
-    expect(find.textContaining('1103 designs', skipOffstage: false), findsOneWidget);
+    expect(find.textContaining('1111 designs', skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('PhotoEditorScreen switches presets, adjust, effects, frames, and saves photo',
