@@ -63,6 +63,12 @@ enum ProceduralPattern {
   starfield,
   botanicalLeaf,
   paperCollage,
+  eclipseDomain,
+  energyBurst,
+  colossalWall,
+  crestWave,
+  emberSky,
+  monolithGate,
 }
 
 extension ProceduralPatternX on ProceduralPattern {
@@ -77,6 +83,12 @@ extension ProceduralPatternX on ProceduralPattern {
         ProceduralPattern.starfield => 'Starfield',
         ProceduralPattern.botanicalLeaf => 'Botanical',
         ProceduralPattern.paperCollage => 'Collage',
+        ProceduralPattern.eclipseDomain => 'Eclipse',
+        ProceduralPattern.energyBurst => 'Energy Burst',
+        ProceduralPattern.colossalWall => 'Horizon Wall',
+        ProceduralPattern.crestWave => 'Sea Wave',
+        ProceduralPattern.emberSky => 'Ember Sky',
+        ProceduralPattern.monolithGate => 'Gate Portal',
       };
 }
 

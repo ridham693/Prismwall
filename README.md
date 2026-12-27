@@ -7,10 +7,11 @@ Curated multi-style wallpaper sets, live mobile design studio, iOS-style lock sc
 
 ## Features
 
-- **1,110 Wallpapers (Lightweight App Size)**
+- **2,110 Wallpapers (Minimal App Size)**
   - 12 bespoke 9:16 artworks across Minimalist, Abstract 3D, Anime, AMOLED/Cyber-Neon, Nature, and Botanical styles.
   - 18 deduplicated free-license / public-domain photographs & fine-art prints from Wikimedia Commons & NASA/ESA/STScI (including ukiyo-e, Monet, solar eclipse, iridescent macro, slot canyon, Tokyo night, volcano lava, and Taj Mahal sunrise).
-  - 1,080 deterministic procedural wallpapers generated on-device across 10 pattern styles and 24 palettes.
+  - 1,000 original copyright-free anime-inspired wallpapers across 10 distinct mood sets (*Titan Horizon*, *Midnight Ledger*, *Cloud Shinobi*, *Grand Tide*, *Lantern Blade*, *Cursed Violet*, *Solar Ki*, *Wild Frontier*, *Brass Alchemy*, and *Shadow Monarch*).
+  - 1,080 deterministic procedural wallpapers generated on-device across 10 general pattern styles and 24 palettes.
 - **Full Gallery Photo Editor**
   - Import any photo from your gallery and customize it with 10 filter presets, 4×5 color grading (brightness, exposure, contrast, saturation, warmth, tint, fade), blur, dim, vignette, film grain, top scrim, color wash, tilt/flip controls, caption overlays, and 6 frame styles with live Before/After compare.
 - **iOS-Style Lock Screen & Theme Studio**

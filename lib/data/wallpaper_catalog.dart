@@ -537,21 +537,220 @@ class WallpaperCatalog {
     'Ray', 'Echo', 'Form', 'Layer', 'Nocturne', 'Mirage',
   ];
 
-  /// Lazily generated library of 1,080 lightweight procedural wallpapers
-  /// + 12 bespoke generated artworks + 18 free-license web wallpapers = 1,110 total.
+  static const List<({
+    String setId,
+    String name,
+    String tagline,
+    ColorTone tone,
+    List<List<Color>> palettes,
+    List<ProceduralPattern> patterns,
+    List<String> words,
+  })> _animeMoods = [
+    (
+      setId: 'set_anime_titan',
+      name: 'Titan Horizon',
+      tagline: 'Colossal wall skies, storm mist & steel',
+      tone: ColorTone.dark,
+      palettes: [
+        [Color(0xFF14181F), Color(0xFF3E4A59), Color(0xFFB5493C), Color(0xFFEBD8C3)],
+        [Color(0xFF1D1B1A), Color(0xFF564B43), Color(0xFFD17D50), Color(0xFFF2E6D6)],
+        [Color(0xFF0E1419), Color(0xFF2B3A42), Color(0xFF6B8A7A), Color(0xFFE0ECE7)],
+      ],
+      patterns: [ProceduralPattern.colossalWall, ProceduralPattern.emberSky, ProceduralPattern.eclipseDomain, ProceduralPattern.prismHorizon],
+      words: ['Rampart', 'Colossus', 'Bastion', 'Citadel', 'Iron', 'Steam', 'Skywall', 'Vanguard', 'Storm', 'Horizon'],
+    ),
+    (
+      setId: 'set_anime_noir',
+      name: 'Midnight Ledger',
+      tagline: 'Crimson moonlight, gothic ink & rain',
+      tone: ColorTone.dark,
+      palettes: [
+        [Color(0xFF070709), Color(0xFF261216), Color(0xFFB8262E), Color(0xFFE8DFD5)],
+        [Color(0xFF0A0B0F), Color(0xFF1E2330), Color(0xFF8C1D28), Color(0xFFC8CDD6)],
+        [Color(0xFF050507), Color(0xFF1A1A20), Color(0xFF6E2235), Color(0xFFF0ECE4)],
+      ],
+      patterns: [ProceduralPattern.eclipseDomain, ProceduralPattern.monolithGate, ProceduralPattern.starfield, ProceduralPattern.auroraCurtain],
+      words: ['Ink', 'Chronicle', 'Verdict', 'Nocturne', 'Raven', 'Quill', 'Cipher', 'Eclipse', 'Shadow', 'Bloodmoon'],
+    ),
+    (
+      setId: 'set_anime_shinobi',
+      name: 'Cloud Shinobi',
+      tagline: 'Amber sunset wind, mist & village dusk',
+      tone: ColorTone.warm,
+      palettes: [
+        [Color(0xFF1C2338), Color(0xFF6E3B3B), Color(0xFFF08A3C), Color(0xFFFFD8A6)],
+        [Color(0xFF152033), Color(0xFF3A5070), Color(0xFFE06D3E), Color(0xFFF7E4CC)],
+        [Color(0xFF241B19), Color(0xFF7D452D), Color(0xFFF5A64B), Color(0xFFFFF0D4)],
+      ],
+      patterns: [ProceduralPattern.colossalWall, ProceduralPattern.emberSky, ProceduralPattern.energyBurst, ProceduralPattern.prismHorizon],
+      words: ['Spiral', 'Gale', 'Leaf', 'Ember', 'Summit', 'Cloud', 'Scroll', 'Tempest', 'Ridge', 'Foxfire'],
+    ),
+    (
+      setId: 'set_anime_tide',
+      name: 'Grand Tide',
+      tagline: 'Azure ocean crests, sunbeams & open sea',
+      tone: ColorTone.cool,
+      palettes: [
+        [Color(0xFF0D2D4F), Color(0xFF1B6CA8), Color(0xFF38B6C9), Color(0xFFFFE59D)],
+        [Color(0xFF103A5C), Color(0xFF2589BD), Color(0xFFE06D53), Color(0xFFF5F3EB)],
+        [Color(0xFF0B2545), Color(0xFF1E5F74), Color(0xFF56CFE1), Color(0xFFFFD166)],
+      ],
+      patterns: [ProceduralPattern.crestWave, ProceduralPattern.prismHorizon, ProceduralPattern.colossalWall, ProceduralPattern.emberSky],
+      words: ['Voyage', 'Compass', 'Crest', 'Lagoon', 'Swell', 'Anchor', 'Tradewind', 'Reef', 'Sunburst', 'Horizon'],
+    ),
+    (
+      setId: 'set_anime_lantern',
+      name: 'Lantern Blade',
+      tagline: 'Wisteria twilight, water arcs & embers',
+      tone: ColorTone.warm,
+      palettes: [
+        [Color(0xFF161326), Color(0xFF49325C), Color(0xFFE05A47), Color(0xFFFFD8A8)],
+        [Color(0xFF0D1F24), Color(0xFF1C5A58), Color(0xFF5ED4BE), Color(0xFFF7DCE0)],
+        [Color(0xFF1A1024), Color(0xFF6B3F7A), Color(0xFFEC8FD0), Color(0xFFFFE8D6)],
+      ],
+      patterns: [ProceduralPattern.emberSky, ProceduralPattern.crestWave, ProceduralPattern.starfield, ProceduralPattern.monolithGate],
+      words: ['Wisteria', 'Lantern', 'Katana', 'Petal', 'Mist', 'Shrine', 'Ripple', 'Crimson', 'Bamboo', 'Spark'],
+    ),
+    (
+      setId: 'set_anime_domain',
+      name: 'Cursed Violet',
+      tagline: 'OLED void, electric violet & neon arcs',
+      tone: ColorTone.dark,
+      palettes: [
+        [Color(0xFF040308), Color(0xFF2D144E), Color(0xFF9E4BFF), Color(0xFF54F0FF)],
+        [Color(0xFF03050A), Color(0xFF1B193D), Color(0xFF6B4EFF), Color(0xFFFF4D8D)],
+        [Color(0xFF06040A), Color(0xFF3A0F28), Color(0xFFE82D65), Color(0xFF91E5F6)],
+      ],
+      patterns: [ProceduralPattern.eclipseDomain, ProceduralPattern.energyBurst, ProceduralPattern.monolithGate, ProceduralPattern.prismBeams],
+      words: ['Domain', 'Void', 'Sigil', 'Prism', 'Infinity', 'Pulse', 'Phantom', 'Veil', 'Hex', 'Arcana'],
+    ),
+    (
+      setId: 'set_anime_solar',
+      name: 'Solar Ki',
+      tagline: 'Cobalt aura bursts, gold lightning & peaks',
+      tone: ColorTone.warm,
+      palettes: [
+        [Color(0xFF0B1633), Color(0xFF1F4C9E), Color(0xFFFFB703), Color(0xFFFFF3B0)],
+        [Color(0xFF0E1326), Color(0xFF3E2F84), Color(0xFFFF7B00), Color(0xFF72EFDD)],
+        [Color(0xFF091B36), Color(0xFF0077B6), Color(0xFFF4A261), Color(0xFFE8F7FF)],
+      ],
+      patterns: [ProceduralPattern.energyBurst, ProceduralPattern.eclipseDomain, ProceduralPattern.emberSky, ProceduralPattern.colossalWall],
+      words: ['Apex', 'Nimbus', 'Flare', 'Bolt', 'Zenith', 'Charge', 'Nova', 'Surge', 'Aura', 'Comet'],
+    ),
+    (
+      setId: 'set_anime_frontier',
+      name: 'Wild Frontier',
+      tagline: 'Emerald canopy, electric teal & dawn fields',
+      tone: ColorTone.emerald,
+      palettes: [
+        [Color(0xFF0A1D16), Color(0xFF1E5640), Color(0xFF59C173), Color(0xFFE6F7C8)],
+        [Color(0xFF081C24), Color(0xFF19535F), Color(0xFF4CC9B0), Color(0xFFFFE6A7)],
+        [Color(0xFF132215), Color(0xFF39693E), Color(0xFF9BD46D), Color(0xFFF4F1D6)],
+      ],
+      patterns: [ProceduralPattern.colossalWall, ProceduralPattern.energyBurst, ProceduralPattern.crestWave, ProceduralPattern.starfield],
+      words: ['Canopy', 'Trail', 'Wild', 'Zephyr', 'Clover', 'Ranger', 'Brook', 'Pine', 'Meadow', 'Gale'],
+    ),
+    (
+      setId: 'set_anime_brass',
+      name: 'Brass Alchemy',
+      tagline: 'Antique gold, iron dusk & crimson sparks',
+      tone: ColorTone.warm,
+      palettes: [
+        [Color(0xFF1A1412), Color(0xFF4E3728), Color(0xFFC9974B), Color(0xFFF5E6C8)],
+        [Color(0xFF141317), Color(0xFF3B2426), Color(0xFFB33939), Color(0xFFE6C27A)],
+        [Color(0xFF1C1814), Color(0xFF5C4B38), Color(0xFF7D9BA6), Color(0xFFF2E2C4)],
+      ],
+      patterns: [ProceduralPattern.monolithGate, ProceduralPattern.eclipseDomain, ProceduralPattern.emberSky, ProceduralPattern.colossalWall],
+      words: ['Alchemy', 'Brass', 'Transmute', 'Gear', 'Foundry', 'Aether', 'Sigil', 'Crucible', 'Iron', 'Sparks'],
+    ),
+    (
+      setId: 'set_anime_shadow',
+      name: 'Shadow Monarch',
+      tagline: 'Pure OLED black, electric blue & mist',
+      tone: ColorTone.dark,
+      palettes: [
+        [Color(0xFF000000), Color(0xFF0E1D47), Color(0xFF3B82F6), Color(0xFFB3E5FF)],
+        [Color(0xFF020208), Color(0xFF1B154A), Color(0xFF7C3AED), Color(0xFF60A5FA)],
+        [Color(0xFF000000), Color(0xFF0B2436), Color(0xFF00D4FF), Color(0xFFA78BFA)],
+      ],
+      patterns: [ProceduralPattern.monolithGate, ProceduralPattern.eclipseDomain, ProceduralPattern.energyBurst, ProceduralPattern.emberSky],
+      words: ['Monarch', 'Gate', 'Abyss', 'Dagger', 'Rift', 'Sovereign', 'Wraith', 'Frost', 'Void', 'Ascend'],
+    ),
+  ];
+
+  static const List<String> _animeSuffixes = [
+    'Ascent', 'Vow', 'Pulse', 'Mirage', 'Echo', 'Reign', 'Crest', 'Veil', 'Nocturne', 'Drift',
+  ];
+
+  /// Lazily generated library of:
+  /// - 30 real bundled images (12 bespoke + 18 free-license web)
+  /// - 1,000 original copyright-free anime-inspired procedural wallpapers (10 moods × 100)
+  /// - 1,080 general lightweight procedural wallpapers
+  /// = 2,110 total wallpapers with minimal APK size.
   static final List<WallpaperItem> wallpapers = _buildCatalog();
 
   static List<WallpaperItem> _buildCatalog() {
     final list = <WallpaperItem>[...featuredArtworks];
 
-    const patterns = ProceduralPattern.values;
+    // 1,000 original anime-inspired wallpapers interleaved across 10 distinct moods
+    const totalAnime = 1000;
+    for (var i = 0; i < totalAnime; i++) {
+      final moodIdx = i % _animeMoods.length;
+      final round = i ~/ _animeMoods.length;
+      final mood = _animeMoods[moodIdx];
+      final colors = mood.palettes[(round + moodIdx) % mood.palettes.length];
+      final pattern = mood.patterns[(round * 3 + moodIdx) % mood.patterns.length];
+      final word = mood.words[(round * 7 + moodIdx) % mood.words.length];
+      final suffix = _animeSuffixes[(round * 3 + moodIdx * 2) % _animeSuffixes.length];
+      final numCode = (i + 1).toString().padLeft(4, '0');
+      final grain = 0.05 + (i % 5) * 0.03;
+      final seed = 5003 + i * 53 + moodIdx * 17;
+      final ratio = const [0.58, 0.62, 0.60, 0.64, 0.56][i % 5];
+
+      list.add(
+        WallpaperItem(
+          id: 'anime_v2_$numCode',
+          title: '$word $suffix',
+          subtitle: '${mood.name} · ${pattern.label}',
+          category: WallpaperCategory.anime,
+          tones: [mood.tone],
+          palette: colors,
+          setId: mood.setId,
+          isLightTop: false,
+          description:
+              'Original copyright-free ${mood.name.toLowerCase()} wallpaper (${pattern.label.toLowerCase()}) — ${mood.tagline.toLowerCase()}. Rendered crisp at 1080×1920 with zero app bloat.',
+          procedural: ProceduralWallpaperConfig(
+            pattern: pattern,
+            colors: colors,
+            seed: seed,
+            grain: grain,
+          ),
+          artist: 'PrismWall Anime Studio',
+          resolution: '1080 × 1920',
+          aspectRatio: ratio,
+        ),
+      );
+    }
+
+    const generalPatterns = [
+      ProceduralPattern.meshAura,
+      ProceduralPattern.topoContour,
+      ProceduralPattern.prismHorizon,
+      ProceduralPattern.minimalArch,
+      ProceduralPattern.silkWaves,
+      ProceduralPattern.auroraCurtain,
+      ProceduralPattern.prismBeams,
+      ProceduralPattern.starfield,
+      ProceduralPattern.botanicalLeaf,
+      ProceduralPattern.paperCollage,
+    ];
     const totalProcedural = 1080;
 
     for (var i = 0; i < totalProcedural; i++) {
       final palIdx = i % _packPalettes.length;
-      final patIdx = (i ~/ _packPalettes.length + i) % patterns.length;
+      final patIdx = (i ~/ _packPalettes.length + i) % generalPatterns.length;
       final (palName, colors, tone, isLight) = _packPalettes[palIdx];
-      final pattern = patterns[patIdx];
+      final pattern = generalPatterns[patIdx];
       final category = _categoryFor(pattern, tone);
       final adj = _adjectives[(i * 7 + palIdx) % _adjectives.length];
       final noun = _nouns[(i * 11 + patIdx) % _nouns.length];
@@ -591,7 +790,14 @@ class WallpaperCatalog {
   static WallpaperCategory _categoryFor(ProceduralPattern p, ColorTone tone) {
     return switch (p) {
       ProceduralPattern.prismBeams => WallpaperCategory.amoled,
-      ProceduralPattern.starfield => WallpaperCategory.anime,
+      ProceduralPattern.starfield ||
+      ProceduralPattern.eclipseDomain ||
+      ProceduralPattern.energyBurst ||
+      ProceduralPattern.colossalWall ||
+      ProceduralPattern.crestWave ||
+      ProceduralPattern.emberSky ||
+      ProceduralPattern.monolithGate =>
+        WallpaperCategory.anime,
       ProceduralPattern.botanicalLeaf => WallpaperCategory.botanical,
       ProceduralPattern.minimalArch ||
       ProceduralPattern.paperCollage =>
@@ -719,6 +925,106 @@ class WallpaperCatalog {
       category: WallpaperCategory.amoled,
       wallpaperIds: ['web_soap_bubble', 'web_stromboli_lava', 'web_solar_eclipse'],
       accent: Color(0xFFD55027),
+    ),
+    WallpaperSet(
+      id: 'set_anime_titan',
+      title: 'Titan Horizon',
+      tagline: 'Colossal wall skies & steel mist (100)',
+      description:
+          '100 original anime-inspired dark fantasy landscapes with towering storm clouds, ember horizons, and sunbeams.',
+      category: WallpaperCategory.anime,
+      wallpaperIds: ['anime_v2_0001', 'anime_v2_0011', 'anime_v2_0021'],
+      accent: Color(0xFFB5493C),
+    ),
+    WallpaperSet(
+      id: 'set_anime_noir',
+      title: 'Midnight Ledger',
+      tagline: 'Crimson moonlight & gothic ink (100)',
+      description:
+          '100 original moody noir-thriller backdrops pairing pitch-black shadows with crimson moon rings and silver rain.',
+      category: WallpaperCategory.anime,
+      wallpaperIds: ['anime_v2_0002', 'anime_v2_0012', 'anime_v2_0022'],
+      accent: Color(0xFFB8262E),
+    ),
+    WallpaperSet(
+      id: 'set_anime_shinobi',
+      title: 'Cloud Shinobi',
+      tagline: 'Sunset wind & village dusk (100)',
+      description:
+          '100 original warm adventure skies bathed in amber dusk, swirling wind arcs, and distant mountain silhouettes.',
+      category: WallpaperCategory.anime,
+      wallpaperIds: ['anime_v2_0003', 'anime_v2_0013', 'anime_v2_0023'],
+      accent: Color(0xFFF08A3C),
+    ),
+    WallpaperSet(
+      id: 'set_anime_tide',
+      title: 'Grand Tide',
+      tagline: 'Azure ocean crests & sunbeams (100)',
+      description:
+          '100 original sunlit sea-voyage compositions featuring layered turquoise waves, golden discs, and open horizon skies.',
+      category: WallpaperCategory.anime,
+      wallpaperIds: ['anime_v2_0004', 'anime_v2_0014', 'anime_v2_0024'],
+      accent: Color(0xFF38B6C9),
+    ),
+    WallpaperSet(
+      id: 'set_anime_lantern',
+      title: 'Lantern Blade',
+      tagline: 'Wisteria twilight & floating embers (100)',
+      description:
+          '100 original Japanese folklore-inspired twilight wallpapers with luminous blade ribbons, petals, and lantern gold.',
+      category: WallpaperCategory.anime,
+      wallpaperIds: ['anime_v2_0005', 'anime_v2_0015', 'anime_v2_0025'],
+      accent: Color(0xFFE05A47),
+    ),
+    WallpaperSet(
+      id: 'set_anime_domain',
+      title: 'Cursed Violet',
+      tagline: 'OLED void & electric violet aura (100)',
+      description:
+          '100 original high-contrast urban occult designs blending pitch-black OLED space with violet and cyan energy rings.',
+      category: WallpaperCategory.anime,
+      wallpaperIds: ['anime_v2_0006', 'anime_v2_0016', 'anime_v2_0026'],
+      accent: Color(0xFF9E4BFF),
+    ),
+    WallpaperSet(
+      id: 'set_anime_solar',
+      title: 'Solar Ki',
+      tagline: 'Cobalt bursts & golden lightning (100)',
+      description:
+          '100 original cosmic action-aura wallpapers featuring radial kinetic rays, glowing cores, and crisp electric arcs.',
+      category: WallpaperCategory.anime,
+      wallpaperIds: ['anime_v2_0007', 'anime_v2_0017', 'anime_v2_0027'],
+      accent: Color(0xFFFFB703),
+    ),
+    WallpaperSet(
+      id: 'set_anime_frontier',
+      title: 'Wild Frontier',
+      tagline: 'Emerald canopy & dawn trails (100)',
+      description:
+          '100 original adventurous wilderness wallpapers across deep emerald forests, teal breezes, and sunlit horizons.',
+      category: WallpaperCategory.anime,
+      wallpaperIds: ['anime_v2_0008', 'anime_v2_0018', 'anime_v2_0028'],
+      accent: Color(0xFF59C173),
+    ),
+    WallpaperSet(
+      id: 'set_anime_brass',
+      title: 'Brass Alchemy',
+      tagline: 'Antique gold & crimson sparks (100)',
+      description:
+          '100 original steampunk mystery wallpapers mixing espresso iron, brushed brass portals, and glowing transmutation sparks.',
+      category: WallpaperCategory.anime,
+      wallpaperIds: ['anime_v2_0009', 'anime_v2_0019', 'anime_v2_0029'],
+      accent: Color(0xFFC9974B),
+    ),
+    WallpaperSet(
+      id: 'set_anime_shadow',
+      title: 'Shadow Monarch',
+      tagline: 'OLED black & electric blue portals (100)',
+      description:
+          '100 original dark dungeon-fantasy wallpapers built on pure #000000 OLED black with glowing blue and purple monoliths.',
+      category: WallpaperCategory.anime,
+      wallpaperIds: ['anime_v2_0010', 'anime_v2_0020', 'anime_v2_0030'],
+      accent: Color(0xFF3B82F6),
     ),
   ];
 
