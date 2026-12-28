@@ -64,9 +64,15 @@ void main() {
     await tester.pumpAndSettle();
 
     // Save a generated wallpaper from Studio
-    await tester.drag(find.text('Design Studio'), const Offset(0, -960));
-    await tester.pumpAndSettle();
     final saveButton = find.text('Save Design');
+    await tester.scrollUntilVisible(
+      saveButton,
+      300,
+      scrollable: find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+      ),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(saveButton);
     await tester.pumpAndSettle();
 
@@ -75,11 +81,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('1 custom'), findsOneWidget);
 
-    // Navigate back to Explore and confirm theme persisted & 1,000+ wallpapers loaded
+    // Navigate back to Explore and confirm theme persisted & 2,134+ wallpapers loaded
     await tester.tap(find.byIcon(Icons.explore_outlined));
     await tester.pumpAndSettle();
     expect(find.textContaining('Paper Studio theme', skipOffstage: false), findsOneWidget);
-    expect(find.textContaining('2111 designs', skipOffstage: false), findsOneWidget);
+    expect(find.textContaining('2135 designs', skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('PhotoEditorScreen switches presets, adjust, effects, frames, and saves photo',

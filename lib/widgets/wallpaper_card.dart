@@ -81,14 +81,16 @@ class WallpaperCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (isActive && !compact)
+                if ((isActive || item.is3D) && !compact)
                   Positioned(
                     top: 10,
                     left: 10,
                     child: _TinyPill(
-                      label: 'Active',
-                      background: theme.accent,
-                      foreground: theme.accentForeground,
+                      label: isActive ? 'Active' : '3D',
+                      background: isActive
+                          ? theme.accent
+                          : Colors.black.withValues(alpha: 0.52),
+                      foreground: isActive ? theme.accentForeground : Colors.white,
                     ),
                   ),
                 if (!compact)

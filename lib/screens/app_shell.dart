@@ -147,12 +147,24 @@ class _AppShellState extends State<AppShell> {
           IndexedStack(
             index: _index,
             children: [
-              ExploreScreen(onOpenThemePicker: _openThemePicker),
-              const SetsScreen(),
-              const StudioScreen(),
-              SavedScreen(
-                onJumpToExplore: () => setState(() => _index = 0),
-                onJumpToStudio: () => setState(() => _index = 2),
+              TickerMode(
+                enabled: _index == 0,
+                child: ExploreScreen(onOpenThemePicker: _openThemePicker),
+              ),
+              TickerMode(
+                enabled: _index == 1,
+                child: const SetsScreen(),
+              ),
+              TickerMode(
+                enabled: _index == 2,
+                child: const StudioScreen(),
+              ),
+              TickerMode(
+                enabled: _index == 3,
+                child: SavedScreen(
+                  onJumpToExplore: () => setState(() => _index = 0),
+                  onJumpToStudio: () => setState(() => _index = 2),
+                ),
               ),
             ],
           ),

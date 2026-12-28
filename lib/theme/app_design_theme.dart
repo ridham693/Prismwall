@@ -26,6 +26,42 @@ enum ClockStyle {
   pill,
   rounded,
   outline,
+  analog,
+  neon,
+}
+
+enum ClockFontFamily {
+  clean,
+  serif,
+  mono,
+  poster,
+  rounded,
+}
+
+enum ClockTimeMode {
+  live,
+  preset,
+  custom,
+}
+
+enum ClockDateFormat {
+  full,
+  short,
+  numeric,
+  customText,
+}
+
+enum ClockEffect {
+  none,
+  shadow,
+  glow,
+  glass,
+}
+
+enum ClockAlign {
+  left,
+  center,
+  right,
 }
 
 enum LockWidgetRow {
@@ -83,6 +119,80 @@ extension ClockStyleX on ClockStyle {
         ClockStyle.pill => 'Glass',
         ClockStyle.rounded => 'iOS Soft',
         ClockStyle.outline => 'Outline',
+        ClockStyle.analog => 'Analog',
+        ClockStyle.neon => 'Neon',
+      };
+}
+
+extension ClockFontFamilyX on ClockFontFamily {
+  String get label => switch (this) {
+        ClockFontFamily.clean => 'Clean',
+        ClockFontFamily.serif => 'Editorial',
+        ClockFontFamily.mono => 'Mono',
+        ClockFontFamily.poster => 'Poster',
+        ClockFontFamily.rounded => 'Soft',
+      };
+
+  String? get fontFamily => switch (this) {
+        ClockFontFamily.clean => null,
+        ClockFontFamily.serif => 'Georgia',
+        ClockFontFamily.mono => 'monospace',
+        ClockFontFamily.poster => null,
+        ClockFontFamily.rounded => null,
+      };
+
+  FontWeight adjustWeight(FontWeight base) => switch (this) {
+        ClockFontFamily.poster => FontWeight.w900,
+        ClockFontFamily.rounded => FontWeight.w700,
+        ClockFontFamily.mono => FontWeight.w600,
+        _ => base,
+      };
+
+  double adjustSpacing(double base) => switch (this) {
+        ClockFontFamily.poster => base - 0.8,
+        ClockFontFamily.mono => base + 1.8,
+        ClockFontFamily.serif => base + 0.8,
+        _ => base,
+      };
+}
+
+extension ClockTimeModeX on ClockTimeMode {
+  String get label => switch (this) {
+        ClockTimeMode.live => 'Live',
+        ClockTimeMode.preset => '09:41',
+        ClockTimeMode.custom => 'Custom',
+      };
+}
+
+extension ClockDateFormatX on ClockDateFormat {
+  String get label => switch (this) {
+        ClockDateFormat.full => 'Full',
+        ClockDateFormat.short => 'Short',
+        ClockDateFormat.numeric => 'Date',
+        ClockDateFormat.customText => 'Text',
+      };
+}
+
+extension ClockEffectX on ClockEffect {
+  String get label => switch (this) {
+        ClockEffect.none => 'Clean',
+        ClockEffect.shadow => 'Shadow',
+        ClockEffect.glow => 'Glow',
+        ClockEffect.glass => 'Glass',
+      };
+}
+
+extension ClockAlignX on ClockAlign {
+  String get label => switch (this) {
+        ClockAlign.left => 'Left',
+        ClockAlign.center => 'Center',
+        ClockAlign.right => 'Right',
+      };
+
+  CrossAxisAlignment get crossAxis => switch (this) {
+        ClockAlign.left => CrossAxisAlignment.start,
+        ClockAlign.center => CrossAxisAlignment.center,
+        ClockAlign.right => CrossAxisAlignment.end,
       };
 }
 

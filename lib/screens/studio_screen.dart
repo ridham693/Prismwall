@@ -23,7 +23,50 @@ class _StudioScreenState extends State<StudioScreen> {
   int _paletteIndex = 0;
   int _seed = 42;
   double _grain = 0.14;
+  Scene3DType _scene3dType = Scene3DType.crystalPoly;
+  Scene3DRenderMode _scene3dMode = Scene3DRenderMode.shaded;
+  int _scene3dPaletteIdx = 0;
+  double _scene3dRotX = 0.35;
+  double _scene3dRotY = 0.55;
+  double _scene3dZoom = 1.0;
+  double _scene3dGlow = 0.72;
+  bool _scene3dAutoOrbit = false;
+  final TextEditingController _bannerController = TextEditingController();
   final math.Random _rng = math.Random();
+
+  @override
+  void dispose() {
+    _bannerController.dispose();
+    super.dispose();
+  }
+
+  WallpaperItem _buildDraft3dWallpaper() {
+    final (palName, colors) = WallpaperCatalog.scene3dPalettes[_scene3dPaletteIdx];
+    return WallpaperItem(
+      id: 'draft_3d_${_scene3dType.name}_${_scene3dMode.name}_$_scene3dPaletteIdx',
+      title: '3D ${_scene3dType.label} · $palName',
+      subtitle: 'Custom 3D · ${_scene3dMode.label}',
+      category: WallpaperCategory.abstract3d,
+      tones: const [ColorTone.dark, ColorTone.cool],
+      palette: colors,
+      setId: 'set_3d_spatial',
+      isLightTop: false,
+      description:
+          'Interactive perspective-projected 3D ${_scene3dType.label.toLowerCase()} wallpaper crafted in PrismWall 3D Studio.',
+      scene3d: Scene3DConfig(
+        type: _scene3dType,
+        colors: colors,
+        renderMode: _scene3dMode,
+        rotX: _scene3dRotX,
+        rotY: _scene3dRotY,
+        zoom: _scene3dZoom,
+        glow: _scene3dGlow,
+        autoOrbit: _scene3dAutoOrbit,
+      ),
+      artist: 'You · 3D Studio',
+      resolution: '1080 × 1920',
+    );
+  }
 
   WallpaperItem _buildDraftWallpaper() {
     final colors = WallpaperCatalog.studioPalettes[_paletteIndex];
@@ -476,6 +519,237 @@ class _StudioScreenState extends State<StudioScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Clock Font',
+                    style: TextStyle(
+                      color: theme.textPrimary,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final f in ClockFontFamily.values) ...[
+                          SizedBox(
+                            width: 78,
+                            child: _ChoicePill(
+                              label: f.label,
+                              selected: state.clockFont == f,
+                              theme: theme,
+                              onTap: () => state.setClockFont(f),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Clock Time & Format',
+                    style: TextStyle(
+                      color: theme.textPrimary,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final mode in ClockTimeMode.values) ...[
+                          SizedBox(
+                            width: 74,
+                            child: _ChoicePill(
+                              label: mode == ClockTimeMode.custom
+                                  ? '${state.customClockTime.hour.toString().padLeft(2, '0')}:${state.customClockTime.minute.toString().padLeft(2, '0')}'
+                                  : mode.label,
+                              selected: state.clockTimeMode == mode,
+                              theme: theme,
+                              onTap: () async {
+                                if (mode == ClockTimeMode.custom) {
+                                  final picked = await showTimePicker(
+                                    context: context,
+                                    initialTime: state.customClockTime,
+                                  );
+                                  if (picked != null) {
+                                    state.setCustomClockTime(picked);
+                                  }
+                                } else {
+                                  state.setClockTimeMode(mode);
+                                }
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        SizedBox(
+                          width: 58,
+                          child: _ChoicePill(
+                            label: '24h',
+                            selected: state.use24HourClock,
+                            theme: theme,
+                            onTap: () => state.setUse24HourClock(!state.use24HourClock),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        SizedBox(
+                          width: 58,
+                          child: _ChoicePill(
+                            label: 'Sec',
+                            selected: state.showClockSeconds,
+                            theme: theme,
+                            onTap: () => state.setShowClockSeconds(!state.showClockSeconds),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Clock Effect & Alignment',
+                    style: TextStyle(
+                      color: theme.textPrimary,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final e in ClockEffect.values) ...[
+                          SizedBox(
+                            width: 70,
+                            child: _ChoicePill(
+                              label: e.label,
+                              selected: state.clockEffect == e,
+                              theme: theme,
+                              onTap: () => state.setClockEffect(e),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        for (final a in ClockAlign.values) ...[
+                          SizedBox(
+                            width: 66,
+                            child: _ChoicePill(
+                              label: a.label,
+                              selected: state.clockAlign == a,
+                              theme: theme,
+                              onTap: () => state.setClockAlign(a),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Date & Custom Banner',
+                    style: TextStyle(
+                      color: theme.textPrimary,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      for (final df in ClockDateFormat.values) ...[
+                        Expanded(
+                          child: _ChoicePill(
+                            label: df.label,
+                            selected: state.clockDateFormat == df,
+                            theme: theme,
+                            onTap: () => state.setClockDateFormat(df),
+                          ),
+                        ),
+                        if (df != ClockDateFormat.values.last) const SizedBox(width: 6),
+                      ],
+                    ],
+                  ),
+                  if (state.clockDateFormat == ClockDateFormat.customText) ...[
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _bannerController,
+                      onChanged: state.setCustomClockBanner,
+                      style: TextStyle(color: theme.textPrimary, fontSize: 13),
+                      decoration: InputDecoration(
+                        hintText: 'Type custom front greeting or name...',
+                        hintStyle: TextStyle(color: theme.textSecondary, fontSize: 12.5),
+                        filled: true,
+                        fillColor: theme.surfaceElevated,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: theme.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: theme.border),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Text(
+                        'Clock Size',
+                        style: TextStyle(
+                          color: theme.textPrimary,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        '${(state.clockScale * 100).round()}%',
+                        style: TextStyle(color: theme.textSecondary, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      activeTrackColor: theme.accent,
+                      thumbColor: theme.accent,
+                      inactiveTrackColor: theme.surfaceElevated,
+                      trackHeight: 3,
+                    ),
+                    child: Slider(
+                      value: state.clockScale,
+                      min: 0.7,
+                      max: 1.35,
+                      onChanged: state.setClockScale,
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '3D Touch Parallax Tilt',
+                          style: TextStyle(
+                            color: theme.textPrimary,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Switch(
+                        value: state.parallaxEnabled,
+                        activeThumbColor: theme.accent,
+                        onChanged: state.setParallaxEnabled,
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -525,7 +799,7 @@ class _StudioScreenState extends State<StudioScreen> {
         ),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 114),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -565,6 +839,15 @@ class _StudioScreenState extends State<StudioScreen> {
                                   clockStyle: state.clockStyle,
                                   useDarkInk: draft.isLightTop,
                                   compact: true,
+                                  clockFont: state.clockFont,
+                                  clockTimeMode: state.clockTimeMode,
+                                  customClockTime: state.customClockTime,
+                                  use24Hour: state.use24HourClock,
+                                  clockAlign: state.clockAlign,
+                                  clockTint: state.clockTint,
+                                  dateFormat: state.clockDateFormat,
+                                  customBanner: state.customClockBanner,
+                                  clockEffect: state.clockEffect,
                                 ),
                               ],
                             ),
@@ -759,6 +1042,392 @@ class _StudioScreenState extends State<StudioScreen> {
                 ],
               ),
             ),
+          ),
+        ),
+        // Section 4: Interactive 3D Wallpaper Studio
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '3D WALLPAPER STUDIO',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: theme.textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.0,
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => setState(() => _scene3dAutoOrbit = !_scene3dAutoOrbit),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _scene3dAutoOrbit
+                            ? Icons.pause_circle_outline_rounded
+                            : Icons.play_circle_outline_rounded,
+                        size: 15,
+                        color: theme.accent,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _scene3dAutoOrbit ? 'Spinning' : 'Auto Spin',
+                        style: TextStyle(
+                          color: theme.accent,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Builder(
+            builder: (context) {
+              final draft3d = _buildDraft3dWallpaper();
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 114),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: theme.surface,
+                    borderRadius: BorderRadius.circular(state.cornerStyle.cardRadius),
+                    border: Border.all(color: theme.accent.withValues(alpha: 0.35)),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 126,
+                            height: 222,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: theme.accent.withValues(alpha: 0.45),
+                                width: 2,
+                              ),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(18),
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  WallpaperArtwork(
+                                    item: draft3d,
+                                    animate3d: _scene3dAutoOrbit,
+                                    interactive3d: true,
+                                    on3dAngleChanged: (rx, ry) {
+                                      setState(() {
+                                        _scene3dRotX = rx;
+                                        _scene3dRotY = ry;
+                                        _scene3dAutoOrbit = false;
+                                      });
+                                    },
+                                  ),
+                                  LockScreenOverlay(
+                                    clockStyle: state.clockStyle,
+                                    useDarkInk: false,
+                                    compact: true,
+                                    clockFont: state.clockFont,
+                                    clockTimeMode: state.clockTimeMode,
+                                    customClockTime: state.customClockTime,
+                                    use24Hour: state.use24HourClock,
+                                    clockAlign: state.clockAlign,
+                                    clockTint: state.clockTint,
+                                  ),
+                                  Positioned(
+                                    left: 6,
+                                    right: 6,
+                                    bottom: 6,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withValues(alpha: 0.55),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: const Text(
+                                        'Drag to spin 3D',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '3D Scene',
+                                  style: TextStyle(
+                                    color: theme.textSecondary,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: [
+                                    for (final t in Scene3DType.values)
+                                      GestureDetector(
+                                        onTap: () => setState(() => _scene3dType = t),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 9,
+                                            vertical: 6,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: _scene3dType == t
+                                                ? theme.accent
+                                                : theme.surfaceElevated,
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          child: Text(
+                                            t.label,
+                                            style: TextStyle(
+                                              color: _scene3dType == t
+                                                  ? theme.accentForeground
+                                                  : theme.textPrimary,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  'Render Style',
+                                  style: TextStyle(
+                                    color: theme.textSecondary,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    for (final m in Scene3DRenderMode.values) ...[
+                                      Expanded(
+                                        child: _ChoicePill(
+                                          label: m.label,
+                                          selected: _scene3dMode == m,
+                                          theme: theme,
+                                          onTap: () => setState(() => _scene3dMode = m),
+                                        ),
+                                      ),
+                                      if (m != Scene3DRenderMode.values.last)
+                                        const SizedBox(width: 5),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  '3D Palette',
+                                  style: TextStyle(
+                                    color: theme.textSecondary,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 7,
+                                  runSpacing: 7,
+                                  children: [
+                                    for (var i = 0;
+                                        i < WallpaperCatalog.scene3dPalettes.length;
+                                        i++)
+                                      GestureDetector(
+                                        onTap: () => setState(() => _scene3dPaletteIdx = i),
+                                        child: Container(
+                                          width: 26,
+                                          height: 26,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            gradient: LinearGradient(
+                                              colors: WallpaperCatalog
+                                                  .scene3dPalettes[i].$2
+                                                  .skip(1)
+                                                  .take(2)
+                                                  .toList(),
+                                            ),
+                                            border: Border.all(
+                                              color: _scene3dPaletteIdx == i
+                                                  ? theme.accent
+                                                  : theme.border,
+                                              width: _scene3dPaletteIdx == i ? 2.5 : 1,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Text(
+                                      'Zoom',
+                                      style: TextStyle(
+                                        color: theme.textSecondary,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    Text(
+                                      '${(_scene3dZoom * 100).round()}%',
+                                      style: TextStyle(color: theme.textSecondary, fontSize: 10.5),
+                                    ),
+                                  ],
+                                ),
+                                SizedBox(
+                                  height: 26,
+                                  child: SliderTheme(
+                                    data: SliderTheme.of(context).copyWith(
+                                      activeTrackColor: theme.accent,
+                                      thumbColor: theme.accent,
+                                      inactiveTrackColor: theme.surfaceElevated,
+                                      trackHeight: 2.8,
+                                    ),
+                                    child: Slider(
+                                      value: _scene3dZoom,
+                                      min: 0.65,
+                                      max: 1.5,
+                                      onChanged: (v) => setState(() => _scene3dZoom = v),
+                                    ),
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    Text(
+                                      'Glow',
+                                      style: TextStyle(
+                                        color: theme.textSecondary,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    Text(
+                                      '${(_scene3dGlow * 100).round()}%',
+                                      style: TextStyle(color: theme.textSecondary, fontSize: 10.5),
+                                    ),
+                                  ],
+                                ),
+                                SizedBox(
+                                  height: 26,
+                                  child: SliderTheme(
+                                    data: SliderTheme.of(context).copyWith(
+                                      activeTrackColor: theme.accent,
+                                      thumbColor: theme.accent,
+                                      inactiveTrackColor: theme.surfaceElevated,
+                                      trackHeight: 2.8,
+                                    ),
+                                    child: Slider(
+                                      value: _scene3dGlow,
+                                      onChanged: (v) => setState(() => _scene3dGlow = v),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => WallpaperPreviewScreen(item: draft3d),
+                                ),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: theme.textPrimary,
+                                side: BorderSide(color: theme.border),
+                                padding: const EdgeInsets.symmetric(vertical: 13),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(22),
+                                ),
+                              ),
+                              child: const Text(
+                                'Open 3D',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: FilledButton(
+                              onPressed: () {
+                                final saved = WallpaperItem(
+                                  id: 'custom3d_${DateTime.now().microsecondsSinceEpoch}',
+                                  title: draft3d.title,
+                                  subtitle: draft3d.subtitle,
+                                  category: WallpaperCategory.abstract3d,
+                                  tones: draft3d.tones,
+                                  palette: draft3d.palette,
+                                  setId: 'set_3d_spatial',
+                                  isLightTop: false,
+                                  description: draft3d.description,
+                                  scene3d: draft3d.scene3d,
+                                  artist: 'You · 3D Studio',
+                                  resolution: '1080 × 1920',
+                                );
+                                state.addCustomWallpaper(saved);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Saved 3D "${saved.title}" to Saved & Explore'),
+                                  ),
+                                );
+                              },
+                              style: FilledButton.styleFrom(
+                                backgroundColor: theme.accent,
+                                foregroundColor: theme.accentForeground,
+                                padding: const EdgeInsets.symmetric(vertical: 13),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(22),
+                                ),
+                              ),
+                              child: const Text(
+                                'Save 3D',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ],

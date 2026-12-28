@@ -25,6 +25,18 @@ class AppState extends ChangeNotifier {
   CornerStyle _cornerStyle = CornerStyle.balanced;
   GridDensity _gridDensity = GridDensity.gallery;
   ClockStyle _clockStyle = ClockStyle.minimal;
+  ClockFontFamily _clockFont = ClockFontFamily.clean;
+  ClockTimeMode _clockTimeMode = ClockTimeMode.live;
+  TimeOfDay _customClockTime = const TimeOfDay(hour: 9, minute: 41);
+  bool _use24HourClock = false;
+  bool _showClockSeconds = false;
+  double _clockScale = 1.0;
+  double _clockOpacity = 1.0;
+  ClockAlign _clockAlign = ClockAlign.center;
+  ClockDateFormat _clockDateFormat = ClockDateFormat.full;
+  String _customClockBanner = '';
+  ClockEffect _clockEffect = ClockEffect.shadow;
+  bool _parallaxEnabled = true;
   LockWidgetRow _lockWidgetRow = LockWidgetRow.iosClassic;
   NotchPreviewStyle _notchStyle = NotchPreviewStyle.dynamicIsland;
   Color? _clockTint; // null = adaptive auto ink
@@ -49,6 +61,18 @@ class AppState extends ChangeNotifier {
   CornerStyle get cornerStyle => _cornerStyle;
   GridDensity get gridDensity => _gridDensity;
   ClockStyle get clockStyle => _clockStyle;
+  ClockFontFamily get clockFont => _clockFont;
+  ClockTimeMode get clockTimeMode => _clockTimeMode;
+  TimeOfDay get customClockTime => _customClockTime;
+  bool get use24HourClock => _use24HourClock;
+  bool get showClockSeconds => _showClockSeconds;
+  double get clockScale => _clockScale;
+  double get clockOpacity => _clockOpacity;
+  ClockAlign get clockAlign => _clockAlign;
+  ClockDateFormat get clockDateFormat => _clockDateFormat;
+  String get customClockBanner => _customClockBanner;
+  ClockEffect get clockEffect => _clockEffect;
+  bool get parallaxEnabled => _parallaxEnabled;
   LockWidgetRow get lockWidgetRow => _lockWidgetRow;
   NotchPreviewStyle get notchStyle => _notchStyle;
   Color? get clockTint => _clockTint;
@@ -143,6 +167,67 @@ class AppState extends ChangeNotifier {
 
   void setClockStyle(ClockStyle style) {
     _clockStyle = style;
+    notifyListeners();
+  }
+
+  void setClockFont(ClockFontFamily font) {
+    _clockFont = font;
+    notifyListeners();
+  }
+
+  void setClockTimeMode(ClockTimeMode mode) {
+    _clockTimeMode = mode;
+    notifyListeners();
+  }
+
+  void setCustomClockTime(TimeOfDay time) {
+    _customClockTime = time;
+    _clockTimeMode = ClockTimeMode.custom;
+    notifyListeners();
+  }
+
+  void setUse24HourClock(bool value) {
+    _use24HourClock = value;
+    notifyListeners();
+  }
+
+  void setShowClockSeconds(bool value) {
+    _showClockSeconds = value;
+    notifyListeners();
+  }
+
+  void setClockScale(double value) {
+    _clockScale = value.clamp(0.7, 1.35);
+    notifyListeners();
+  }
+
+  void setClockOpacity(double value) {
+    _clockOpacity = value.clamp(0.45, 1.0);
+    notifyListeners();
+  }
+
+  void setClockAlign(ClockAlign align) {
+    _clockAlign = align;
+    notifyListeners();
+  }
+
+  void setClockDateFormat(ClockDateFormat format) {
+    _clockDateFormat = format;
+    notifyListeners();
+  }
+
+  void setCustomClockBanner(String text) {
+    _customClockBanner = text;
+    notifyListeners();
+  }
+
+  void setClockEffect(ClockEffect effect) {
+    _clockEffect = effect;
+    notifyListeners();
+  }
+
+  void setParallaxEnabled(bool value) {
+    _parallaxEnabled = value;
     notifyListeners();
   }
 

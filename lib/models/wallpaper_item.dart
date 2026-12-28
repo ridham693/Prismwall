@@ -92,6 +92,101 @@ extension ProceduralPatternX on ProceduralPattern {
       };
 }
 
+enum Scene3DType {
+  cubeMatrix,
+  wireGlobe,
+  cyberGrid,
+  prismRings,
+  crystalPoly,
+  hyperTunnel,
+}
+
+extension Scene3DTypeX on Scene3DType {
+  String get label => switch (this) {
+        Scene3DType.cubeMatrix => 'Cubes',
+        Scene3DType.wireGlobe => 'Globe',
+        Scene3DType.cyberGrid => 'Grid',
+        Scene3DType.prismRings => 'Gyro',
+        Scene3DType.crystalPoly => 'Crystal',
+        Scene3DType.hyperTunnel => 'Tunnel',
+      };
+}
+
+enum Scene3DRenderMode {
+  shaded,
+  wireframe,
+  glass,
+}
+
+extension Scene3DRenderModeX on Scene3DRenderMode {
+  String get label => switch (this) {
+        Scene3DRenderMode.shaded => 'Shaded',
+        Scene3DRenderMode.wireframe => 'Wire',
+        Scene3DRenderMode.glass => 'Glass',
+      };
+}
+
+@immutable
+class Scene3DConfig {
+  const Scene3DConfig({
+    required this.type,
+    required this.colors,
+    this.renderMode = Scene3DRenderMode.shaded,
+    this.rotX = 0.35,
+    this.rotY = 0.55,
+    this.rotZ = 0.0,
+    this.zoom = 1.0,
+    this.depth = 1.0,
+    this.glow = 0.65,
+    this.starDensity = 0.6,
+    this.autoOrbit = true,
+    this.orbitSpeed = 0.85,
+  });
+
+  final Scene3DType type;
+  final List<Color> colors;
+  final Scene3DRenderMode renderMode;
+  final double rotX;
+  final double rotY;
+  final double rotZ;
+  final double zoom;
+  final double depth;
+  final double glow;
+  final double starDensity;
+  final bool autoOrbit;
+  final double orbitSpeed;
+
+  Scene3DConfig copyWith({
+    Scene3DType? type,
+    List<Color>? colors,
+    Scene3DRenderMode? renderMode,
+    double? rotX,
+    double? rotY,
+    double? rotZ,
+    double? zoom,
+    double? depth,
+    double? glow,
+    double? starDensity,
+    bool? autoOrbit,
+    double? orbitSpeed,
+  }) {
+    return Scene3DConfig(
+      type: type ?? this.type,
+      colors: colors ?? this.colors,
+      renderMode: renderMode ?? this.renderMode,
+      rotX: rotX ?? this.rotX,
+      rotY: rotY ?? this.rotY,
+      rotZ: rotZ ?? this.rotZ,
+      zoom: zoom ?? this.zoom,
+      depth: depth ?? this.depth,
+      glow: glow ?? this.glow,
+      starDensity: starDensity ?? this.starDensity,
+      autoOrbit: autoOrbit ?? this.autoOrbit,
+      orbitSpeed: orbitSpeed ?? this.orbitSpeed,
+    );
+  }
+}
+
 enum PhotoFilterPreset {
   original,
   warmFilm,
@@ -525,13 +620,19 @@ class WallpaperItem {
     required this.description,
     this.assetPath,
     this.procedural,
+    this.scene3d,
     this.imageBytes,
     this.photoEdits,
     this.artist = 'PrismWall Studio',
     this.resolution = '2160 × 3840',
     this.aspectRatio = 0.62,
     this.isFeatured = false,
-  }) : assert(assetPath != null || procedural != null || imageBytes != null);
+  }) : assert(
+          assetPath != null ||
+              procedural != null ||
+              scene3d != null ||
+              imageBytes != null,
+        );
 
   final String id;
   final String title;
@@ -544,6 +645,7 @@ class WallpaperItem {
   final String description;
   final String? assetPath;
   final ProceduralWallpaperConfig? procedural;
+  final Scene3DConfig? scene3d;
   final Uint8List? imageBytes;
   final PhotoEditSettings? photoEdits;
   final String artist;
@@ -551,14 +653,16 @@ class WallpaperItem {
   final double aspectRatio;
   final bool isFeatured;
 
-  bool get isCustom => procedural != null || imageBytes != null;
+  bool get isCustom => procedural != null || scene3d != null || imageBytes != null;
   bool get isUserPhoto => imageBytes != null;
+  bool get is3D => scene3d != null;
 
   WallpaperItem copyWith({
     String? title,
     String? subtitle,
     bool? isLightTop,
     String? description,
+    Scene3DConfig? scene3d,
     PhotoEditSettings? photoEdits,
   }) {
     return WallpaperItem(
@@ -573,6 +677,7 @@ class WallpaperItem {
       description: description ?? this.description,
       assetPath: assetPath,
       procedural: procedural,
+      scene3d: scene3d ?? this.scene3d,
       imageBytes: imageBytes,
       photoEdits: photoEdits ?? this.photoEdits,
       artist: artist,

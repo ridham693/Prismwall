@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/wallpaper_item.dart';
 import 'procedural_wallpaper_painter.dart';
+import 'scene_3d_painter.dart';
 
 class WallpaperArtwork extends StatelessWidget {
   const WallpaperArtwork({
@@ -14,6 +15,10 @@ class WallpaperArtwork extends StatelessWidget {
     this.blurSigma = 0,
     this.dimOpacity = 0,
     this.overrideEdits,
+    this.overrideScene3d,
+    this.animate3d = false,
+    this.interactive3d = false,
+    this.on3dAngleChanged,
     this.showOriginal = false,
   });
 
@@ -22,11 +27,16 @@ class WallpaperArtwork extends StatelessWidget {
   final double blurSigma;
   final double dimOpacity;
   final PhotoEditSettings? overrideEdits;
+  final Scene3DConfig? overrideScene3d;
+  final bool animate3d;
+  final bool interactive3d;
+  final void Function(double rotX, double rotY)? on3dAngleChanged;
   final bool showOriginal;
 
   @override
   Widget build(BuildContext context) {
     final edits = showOriginal ? null : (overrideEdits ?? item.photoEdits);
+    final scene = overrideScene3d ?? item.scene3d;
     Widget art;
 
     if (item.imageBytes != null) {
@@ -36,6 +46,13 @@ class WallpaperArtwork extends StatelessWidget {
         width: double.infinity,
         height: double.infinity,
         gaplessPlayback: true,
+      );
+    } else if (scene != null) {
+      art = Scene3DView(
+        config: scene,
+        animate: animate3d,
+        interactive: interactive3d,
+        onAngleChanged: on3dAngleChanged,
       );
     } else if (item.procedural != null) {
       art = CustomPaint(

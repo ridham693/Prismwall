@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/wallpaper_catalog.dart';
 import '../models/wallpaper_item.dart';
 import '../services/gallery_picker_service.dart';
 import '../services/wallpaper_platform_service.dart';
@@ -31,13 +32,21 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
   PreviewMode _mode = PreviewMode.lockScreen;
   double _blur = 0;
   double _dim = 0;
+  double _vignette = 0;
+  double _warmth = 0;
+  double _saturation = 1.0;
+  double _tiltX = 0;
+  double _tiltY = 0;
+  Scene3DConfig? _scene3d;
   bool _showAdjust = false;
+  int _adjustTab = 0; // 0 = Photo, 1 = Clock, 2 = 3D
   bool _saving = false;
   bool _applying = false;
 
   @override
   void initState() {
     super.initState();
+    _scene3d = widget.item.scene3d;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         AppStateScope.of(context).recordRecent(widget.item.id);
@@ -45,7 +54,18 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
     });
   }
 
-  bool get _useDarkInk => widget.item.isLightTop && _dim < 0.28;
+  bool get _useDarkInk => widget.item.isLightTop && _dim < 0.28 && !widget.item.is3D;
+
+  PhotoEditSettings? _buildQuickEdits() {
+    final base = widget.item.photoEdits;
+    final hasQuick = _vignette > 0.01 || _warmth.abs() > 0.01 || (_saturation - 1.0).abs() > 0.01;
+    if (!hasQuick) return base;
+    return (base ?? const PhotoEditSettings()).copyWith(
+      vignette: ((base?.vignette ?? 0) + _vignette).clamp(0.0, 0.85),
+      warmth: ((base?.warmth ?? 0) + _warmth).clamp(-1.0, 1.0),
+      saturation: ((base?.saturation ?? 1.0) * _saturation).clamp(0.0, 2.0),
+    );
+  }
 
   Future<void> _handleSave() async {
     if (_saving) return;
@@ -58,6 +78,7 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
       widget.item,
       extraBlur: _blur,
       extraDim: _dim,
+      overrideScene3d: _scene3d,
       boundaryKey: _artKey,
     );
     final result = await WallpaperPlatformService.saveWallpaper(
@@ -187,6 +208,7 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
                           widget.item,
                           extraBlur: _blur,
                           extraDim: _dim,
+                          overrideScene3d: _scene3d,
                           boundaryKey: _artKey,
                         );
                         Uint8List? pairedHomeBytes;
@@ -195,6 +217,7 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
                             widget.item,
                             extraBlur: _blur + 12,
                             extraDim: (_dim + 0.18).clamp(0.0, 0.65),
+                            overrideScene3d: _scene3d,
                           );
                         }
                         final result = await WallpaperPlatformService.applyWallpaper(
@@ -351,29 +374,68 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
     final theme = state.designTheme;
     final isFav = state.isFavorite(widget.item.id);
     final topBarInk = _useDarkInk ? const Color(0xFF1A1917) : Colors.white;
+    final quickEdits = _buildQuickEdits();
+
+    Widget artwork = WallpaperArtwork(
+      item: widget.item,
+      blurSigma: _blur,
+      dimOpacity: _dim,
+      overrideEdits: quickEdits,
+      overrideScene3d: _scene3d,
+      animate3d: _scene3d != null,
+      interactive3d: _scene3d != null,
+      on3dAngleChanged: (rx, ry) {
+        if (_scene3d == null) return;
+        setState(() {
+          _scene3d = _scene3d!.copyWith(rotX: rx, rotY: ry, autoOrbit: false);
+        });
+      },
+    );
+
+    if (widget.heroTag != null && _scene3d == null) {
+      artwork = Hero(tag: widget.heroTag!, child: artwork);
+    }
+
+    final parallaxActive = state.parallaxEnabled && _scene3d == null;
+
+    Widget canvasLayer = RepaintBoundary(
+      key: _artKey,
+      child: parallaxActive
+          ? Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0012)
+                ..rotateX(_tiltX)
+                ..rotateY(_tiltY)
+                ..scaleByDouble(1.06, 1.06, 1, 1),
+              child: artwork,
+            )
+          : artwork,
+    );
+
+    if (parallaxActive) {
+      canvasLayer = GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onPanUpdate: (d) {
+          setState(() {
+            _tiltY = (_tiltY + d.delta.dx * 0.0022).clamp(-0.18, 0.18);
+            _tiltX = (_tiltX - d.delta.dy * 0.0022).clamp(-0.18, 0.18);
+          });
+        },
+        onPanEnd: (_) => setState(() {
+          _tiltX = 0;
+          _tiltY = 0;
+        }),
+        child: canvasLayer,
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          RepaintBoundary(
-            key: _artKey,
-            child: widget.heroTag != null
-                ? Hero(
-                    tag: widget.heroTag!,
-                    child: WallpaperArtwork(
-                      item: widget.item,
-                      blurSigma: _blur,
-                      dimOpacity: _dim,
-                    ),
-                  )
-                : WallpaperArtwork(
-                    item: widget.item,
-                    blurSigma: _blur,
-                    dimOpacity: _dim,
-                  ),
-          ),
+          canvasLayer,
           // Lock or Home screen mockup overlay
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 260),
@@ -386,6 +448,17 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
                   widgetRow: state.lockWidgetRow,
                   notchStyle: state.notchStyle,
                   clockTint: state.clockTint,
+                  clockFont: state.clockFont,
+                  clockTimeMode: state.clockTimeMode,
+                  customClockTime: state.customClockTime,
+                  use24Hour: state.use24HourClock,
+                  showSeconds: state.showClockSeconds,
+                  clockScale: state.clockScale,
+                  clockOpacity: state.clockOpacity,
+                  clockAlign: state.clockAlign,
+                  dateFormat: state.clockDateFormat,
+                  customBanner: state.customClockBanner,
+                  clockEffect: state.clockEffect,
                 ),
               PreviewMode.homeScreen => HomeScreenOverlay(
                   key: const ValueKey('home'),
@@ -411,6 +484,32 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
                       onTap: () => Navigator.of(context).pop(),
                     ),
                     const Spacer(),
+                    if (_scene3d != null) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.view_in_ar_rounded, size: 14, color: Colors.white),
+                            SizedBox(width: 4),
+                            Text(
+                              'Drag to spin',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                     if (widget.item.isUserPhoto) ...[
                       _GlassIconButton(
                         icon: Icons.edit_rounded,
@@ -452,13 +551,28 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
                   children: [
                     if (_showAdjust) ...[
                       _AdjustPanel(
+                        activeTab: _adjustTab,
+                        onTabChanged: (t) => setState(() => _adjustTab = t),
                         blur: _blur,
                         dim: _dim,
-                        clockStyle: state.clockStyle,
+                        vignette: _vignette,
+                        warmth: _warmth,
+                        saturation: _saturation,
+                        scene3d: _scene3d,
                         accent: theme.accent,
                         onBlurChanged: (v) => setState(() => _blur = v),
                         onDimChanged: (v) => setState(() => _dim = v),
-                        onClockStyleChanged: state.setClockStyle,
+                        onVignetteChanged: (v) => setState(() => _vignette = v),
+                        onWarmthChanged: (v) => setState(() => _warmth = v),
+                        onSaturationChanged: (v) => setState(() => _saturation = v),
+                        onResetPhoto: () => setState(() {
+                          _blur = 0;
+                          _dim = 0;
+                          _vignette = 0;
+                          _warmth = 0;
+                          _saturation = 1.0;
+                        }),
+                        onScene3dChanged: (s) => setState(() => _scene3d = s),
                       ),
                       const SizedBox(height: 10),
                     ],
@@ -570,173 +684,420 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
 
 class _AdjustPanel extends StatelessWidget {
   const _AdjustPanel({
+    required this.activeTab,
+    required this.onTabChanged,
     required this.blur,
     required this.dim,
-    required this.clockStyle,
+    required this.vignette,
+    required this.warmth,
+    required this.saturation,
+    required this.scene3d,
     required this.accent,
     required this.onBlurChanged,
     required this.onDimChanged,
-    required this.onClockStyleChanged,
+    required this.onVignetteChanged,
+    required this.onWarmthChanged,
+    required this.onSaturationChanged,
+    required this.onResetPhoto,
+    required this.onScene3dChanged,
   });
 
+  final int activeTab;
+  final ValueChanged<int> onTabChanged;
   final double blur;
   final double dim;
-  final ClockStyle clockStyle;
+  final double vignette;
+  final double warmth;
+  final double saturation;
+  final Scene3DConfig? scene3d;
   final Color accent;
   final ValueChanged<double> onBlurChanged;
   final ValueChanged<double> onDimChanged;
-  final ValueChanged<ClockStyle> onClockStyleChanged;
+  final ValueChanged<double> onVignetteChanged;
+  final ValueChanged<double> onWarmthChanged;
+  final ValueChanged<double> onSaturationChanged;
+  final VoidCallback onResetPhoto;
+  final ValueChanged<Scene3DConfig> onScene3dChanged;
+
+  Widget _sliderRow(
+    BuildContext context,
+    String label,
+    String valueLabel,
+    double value,
+    double min,
+    double max,
+    ValueChanged<double> onChanged,
+  ) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              valueLabel,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.72),
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ),
+        SizedBox(
+          height: 28,
+          child: SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              activeTrackColor: accent,
+              thumbColor: accent,
+              inactiveTrackColor: Colors.white.withValues(alpha: 0.2),
+              overlayColor: accent.withValues(alpha: 0.15),
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+              trackHeight: 2.8,
+            ),
+            child: Slider(
+              value: value.clamp(min, max),
+              min: min,
+              max: max,
+              onChanged: onChanged,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _chipPill(String label, bool selected, VoidCallback onTap, {bool useAccent = false}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        margin: const EdgeInsets.only(right: 6),
+        decoration: BoxDecoration(
+          color: selected
+              ? (useAccent ? accent : Colors.white)
+              : Colors.white.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? const Color(0xFF141518) : Colors.white,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final state = AppStateScope.of(context);
+    final tabs = ['Photo', 'Clock', '3D'];
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
         child: Container(
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+          constraints: const BoxConstraints(maxHeight: 265),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.62),
+            color: Colors.black.withValues(alpha: 0.68),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
           ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
+              // Tab strip
               Row(
                 children: [
-                  const Text(
-                    'Depth Blur',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '${blur.round()} px',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.7),
-                      fontSize: 11.5,
-                    ),
-                  ),
-                ],
-              ),
-              SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  activeTrackColor: accent,
-                  thumbColor: accent,
-                  inactiveTrackColor: Colors.white.withValues(alpha: 0.2),
-                  overlayColor: accent.withValues(alpha: 0.15),
-                ),
-                child: Slider(
-                  value: blur,
-                  max: 24,
-                  onChanged: onBlurChanged,
-                ),
-              ),
-              Row(
-                children: [
-                  const Text(
-                    'OLED Dim',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '${(dim * 100).round()}%',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.7),
-                      fontSize: 11.5,
-                    ),
-                  ),
-                ],
-              ),
-              SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  activeTrackColor: accent,
-                  thumbColor: accent,
-                  inactiveTrackColor: Colors.white.withValues(alpha: 0.2),
-                  overlayColor: accent.withValues(alpha: 0.15),
-                ),
-                child: Slider(
-                  value: dim,
-                  max: 0.65,
-                  onChanged: onDimChanged,
-                ),
-              ),
-              const SizedBox(height: 6),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final style in ClockStyle.values) ...[
-                      GestureDetector(
-                        onTap: () => onClockStyleChanged(style),
+                  for (var i = 0; i < tabs.length; i++) ...[
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => onTabChanged(i),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                          padding: const EdgeInsets.symmetric(vertical: 7),
                           decoration: BoxDecoration(
-                            color: clockStyle == style
-                                ? Colors.white
+                            color: activeTab == i
+                                ? accent
                                 : Colors.white.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(11),
                           ),
-                          child: Text(
-                            style.label,
-                            style: TextStyle(
-                              color: clockStyle == style
-                                  ? const Color(0xFF141518)
-                                  : Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  for (final w in LockWidgetRow.values) ...[
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () => state.setLockWidgetRow(w),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          decoration: BoxDecoration(
-                            color: state.lockWidgetRow == w
-                                ? accent
-                                : Colors.white.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(9),
-                          ),
                           alignment: Alignment.center,
                           child: Text(
-                            w.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            tabs[i],
                             style: TextStyle(
-                              color: state.lockWidgetRow == w
+                              color: activeTab == i
                                   ? const Color(0xFF141518)
-                                  : Colors.white70,
-                              fontSize: 10,
+                                  : Colors.white,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                       ),
                     ),
-                    if (w != LockWidgetRow.values.last) const SizedBox(width: 5),
+                    if (i < tabs.length - 1) const SizedBox(width: 6),
                   ],
                 ],
+              ),
+              const SizedBox(height: 10),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: switch (activeTab) {
+                    0 => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _sliderRow(context, 'Depth Blur', '${blur.round()} px', blur, 0, 24, onBlurChanged),
+                          _sliderRow(context, 'OLED Dim', '${(dim * 100).round()}%', dim, 0, 0.65, onDimChanged),
+                          _sliderRow(context, 'Vignette', '${(vignette * 100).round()}%', vignette, 0, 0.8, onVignetteChanged),
+                          _sliderRow(context, 'Warmth', '${(warmth * 100).round()}', warmth, -0.8, 0.8, onWarmthChanged),
+                          _sliderRow(context, 'Color Boost', '${(saturation * 100).round()}%', saturation, 0.2, 1.8, onSaturationChanged),
+                          const SizedBox(height: 4),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: GestureDetector(
+                              onTap: onResetPhoto,
+                              child: Text(
+                                'Reset Photo Adjustments',
+                                style: TextStyle(
+                                  color: accent,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    1 => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final style in ClockStyle.values)
+                                  _chipPill(style.label, state.clockStyle == style, () => state.setClockStyle(style)),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 7),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final f in ClockFontFamily.values)
+                                  _chipPill(f.label, state.clockFont == f, () => state.setClockFont(f), useAccent: true),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 7),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final mode in ClockTimeMode.values)
+                                  _chipPill(
+                                    mode.label,
+                                    state.clockTimeMode == mode,
+                                    () async {
+                                      if (mode == ClockTimeMode.custom) {
+                                        final picked = await showTimePicker(
+                                          context: context,
+                                          initialTime: state.customClockTime,
+                                        );
+                                        if (picked != null) {
+                                          state.setCustomClockTime(picked);
+                                        }
+                                      } else {
+                                        state.setClockTimeMode(mode);
+                                      }
+                                    },
+                                  ),
+                                _chipPill('24h', state.use24HourClock, () => state.setUse24HourClock(!state.use24HourClock), useAccent: true),
+                                _chipPill('Sec', state.showClockSeconds, () => state.setShowClockSeconds(!state.showClockSeconds), useAccent: true),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          _sliderRow(
+                            context,
+                            'Clock Size',
+                            '${(state.clockScale * 100).round()}%',
+                            state.clockScale,
+                            0.7,
+                            1.35,
+                            state.setClockScale,
+                          ),
+                          _sliderRow(
+                            context,
+                            'Clock Opacity',
+                            '${(state.clockOpacity * 100).round()}%',
+                            state.clockOpacity,
+                            0.45,
+                            1.0,
+                            state.setClockOpacity,
+                          ),
+                          const SizedBox(height: 4),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final e in ClockEffect.values)
+                                  _chipPill(e.label, state.clockEffect == e, () => state.setClockEffect(e)),
+                                for (final a in ClockAlign.values)
+                                  _chipPill(a.label, state.clockAlign == a, () => state.setClockAlign(a), useAccent: true),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 7),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final w in LockWidgetRow.values)
+                                  _chipPill(w.label, state.lockWidgetRow == w, () => state.setLockWidgetRow(w)),
+                                for (final df in ClockDateFormat.values)
+                                  _chipPill(df.label, state.clockDateFormat == df, () => state.setClockDateFormat(df), useAccent: true),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    _ => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (scene3d == null) ...[
+                            Row(
+                              children: [
+                                const Expanded(
+                                  child: Text(
+                                    '3D Parallax Touch Tilt',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                Switch(
+                                  value: state.parallaxEnabled,
+                                  activeThumbColor: accent,
+                                  onChanged: state.setParallaxEnabled,
+                                ),
+                              ],
+                            ),
+                            Text(
+                              'Drag anywhere on the wallpaper to tilt in 3D perspective. Open any wallpaper marked "3D" or use 3D Studio to customize real 3D scenes.',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.72),
+                                fontSize: 11.5,
+                                height: 1.4,
+                              ),
+                            ),
+                          ] else ...[
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  for (final type in Scene3DType.values)
+                                    _chipPill(
+                                      type.label,
+                                      scene3d!.type == type,
+                                      () => onScene3dChanged(scene3d!.copyWith(type: type)),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  for (final m in Scene3DRenderMode.values)
+                                    _chipPill(
+                                      m.label,
+                                      scene3d!.renderMode == m,
+                                      () => onScene3dChanged(scene3d!.copyWith(renderMode: m)),
+                                      useAccent: true,
+                                    ),
+                                  _chipPill(
+                                    scene3d!.autoOrbit ? 'Auto Spin: ON' : 'Auto Spin: OFF',
+                                    scene3d!.autoOrbit,
+                                    () => onScene3dChanged(scene3d!.copyWith(autoOrbit: !scene3d!.autoOrbit)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            _sliderRow(
+                              context,
+                              'Zoom',
+                              '${(scene3d!.zoom * 100).round()}%',
+                              scene3d!.zoom,
+                              0.65,
+                              1.55,
+                              (v) => onScene3dChanged(scene3d!.copyWith(zoom: v)),
+                            ),
+                            _sliderRow(
+                              context,
+                              'Glow',
+                              '${(scene3d!.glow * 100).round()}%',
+                              scene3d!.glow,
+                              0.0,
+                              1.0,
+                              (v) => onScene3dChanged(scene3d!.copyWith(glow: v)),
+                            ),
+                            _sliderRow(
+                              context,
+                              'Stars',
+                              '${(scene3d!.starDensity * 100).round()}%',
+                              scene3d!.starDensity,
+                              0.0,
+                              1.0,
+                              (v) => onScene3dChanged(scene3d!.copyWith(starDensity: v)),
+                            ),
+                            const SizedBox(height: 4),
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  for (final (_, pal) in WallpaperCatalog.scene3dPalettes)
+                                    GestureDetector(
+                                      onTap: () => onScene3dChanged(scene3d!.copyWith(colors: pal)),
+                                      child: Container(
+                                        width: 26,
+                                        height: 26,
+                                        margin: const EdgeInsets.only(right: 8),
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          gradient: LinearGradient(colors: [pal[1], pal[2]]),
+                                          border: Border.all(
+                                            color: scene3d!.colors == pal ? Colors.white : Colors.white24,
+                                            width: scene3d!.colors == pal ? 2.4 : 1,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                  },
+                ),
               ),
             ],
           ),

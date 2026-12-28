@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
@@ -18,7 +20,7 @@ extension PreviewModeX on PreviewMode {
       };
 }
 
-class LockScreenOverlay extends StatelessWidget {
+class LockScreenOverlay extends StatefulWidget {
   const LockScreenOverlay({
     super.key,
     required this.clockStyle,
@@ -27,6 +29,17 @@ class LockScreenOverlay extends StatelessWidget {
     this.widgetRow = LockWidgetRow.iosClassic,
     this.notchStyle = NotchPreviewStyle.dynamicIsland,
     this.clockTint,
+    this.clockFont = ClockFontFamily.clean,
+    this.clockTimeMode = ClockTimeMode.live,
+    this.customClockTime = const TimeOfDay(hour: 9, minute: 41),
+    this.use24Hour = false,
+    this.showSeconds = false,
+    this.clockScale = 1.0,
+    this.clockOpacity = 1.0,
+    this.clockAlign = ClockAlign.center,
+    this.dateFormat = ClockDateFormat.full,
+    this.customBanner = '',
+    this.clockEffect = ClockEffect.shadow,
   });
 
   final ClockStyle clockStyle;
@@ -35,24 +48,182 @@ class LockScreenOverlay extends StatelessWidget {
   final LockWidgetRow widgetRow;
   final NotchPreviewStyle notchStyle;
   final Color? clockTint;
+  final ClockFontFamily clockFont;
+  final ClockTimeMode clockTimeMode;
+  final TimeOfDay customClockTime;
+  final bool use24Hour;
+  final bool showSeconds;
+  final double clockScale;
+  final double clockOpacity;
+  final ClockAlign clockAlign;
+  final ClockDateFormat dateFormat;
+  final String customBanner;
+  final ClockEffect clockEffect;
+
+  @override
+  State<LockScreenOverlay> createState() => _LockScreenOverlayState();
+}
+
+class _LockScreenOverlayState extends State<LockScreenOverlay> {
+  Timer? _timer;
+  DateTime _now = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant LockScreenOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.clockTimeMode != widget.clockTimeMode ||
+        oldWidget.showSeconds != widget.showSeconds ||
+        oldWidget.compact != widget.compact) {
+      _syncTimer();
+    }
+  }
+
+  void _syncTimer() {
+    _timer?.cancel();
+    _timer = null;
+    if (!widget.compact && widget.clockTimeMode == ClockTimeMode.live) {
+      final interval = widget.showSeconds
+          ? const Duration(seconds: 1)
+          : const Duration(seconds: 15);
+      _timer = Timer.periodic(interval, (_) {
+        if (mounted) {
+          setState(() => _now = DateTime.now());
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  (int hour, int minute, int second) _resolveTime() {
+    return switch (widget.clockTimeMode) {
+      ClockTimeMode.live => (_now.hour, _now.minute, _now.second),
+      ClockTimeMode.preset => (9, 41, 0),
+      ClockTimeMode.custom =>
+        (widget.customClockTime.hour, widget.customClockTime.minute, 0),
+    };
+  }
+
+  String _formatHour(int h24) {
+    if (widget.use24Hour) return h24.toString().padLeft(2, '0');
+    final h12 = h24 % 12 == 0 ? 12 : h24 % 12;
+    return widget.clockStyle == ClockStyle.rounded
+        ? '$h12'
+        : h12.toString().padLeft(2, '0');
+  }
+
+  String _formatTimeString(int h24, int minute, int second) {
+    final hh = _formatHour(h24);
+    final mm = minute.toString().padLeft(2, '0');
+    if (widget.showSeconds && !widget.compact) {
+      final ss = second.toString().padLeft(2, '0');
+      return '$hh:$mm:$ss';
+    }
+    return '$hh:$mm';
+  }
+
+  String _formatDateText() {
+    if (widget.dateFormat == ClockDateFormat.customText) {
+      final trimmed = widget.customBanner.trim();
+      return trimmed.isEmpty ? 'PrismWall Studio' : trimmed;
+    }
+    const weekdays = [
+      'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'
+    ];
+    const weekdaysShort = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    const monthsUpper = [
+      'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'
+    ];
+    final wd = _now.weekday - 1;
+    final m = _now.month - 1;
+    return switch (widget.dateFormat) {
+      ClockDateFormat.full => '${weekdays[wd]}, ${months[m]} ${_now.day}',
+      ClockDateFormat.short => '${weekdaysShort[wd]} ${_now.day} ${monthsUpper[m]}',
+      ClockDateFormat.numeric =>
+        '${_now.day.toString().padLeft(2, '0')} / ${_now.month.toString().padLeft(2, '0')} / ${_now.year}',
+      ClockDateFormat.customText => widget.customBanner,
+    };
+  }
+
+  List<Shadow>? _buildShadows(Color ink) {
+    return switch (widget.clockEffect) {
+      ClockEffect.none || ClockEffect.glass => null,
+      ClockEffect.shadow => [
+          Shadow(
+            color: (widget.useDarkInk ? Colors.white : Colors.black)
+                .withValues(alpha: 0.46),
+            blurRadius: 14,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ClockEffect.glow => [
+          Shadow(color: ink.withValues(alpha: 0.85), blurRadius: 18),
+          Shadow(color: ink.withValues(alpha: 0.45), blurRadius: 34),
+        ],
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
-    final ink = clockTint ?? (useDarkInk ? const Color(0xFF1A1917) : Colors.white);
-    final subInk = ink.withValues(alpha: 0.78);
-    final timeScale = compact ? 0.36 : 1.0;
+    final baseInk =
+        widget.clockTint ?? (widget.useDarkInk ? const Color(0xFF1A1917) : Colors.white);
+    final ink = baseInk.withValues(alpha: widget.clockOpacity.clamp(0.4, 1.0));
+    final subInk = ink.withValues(alpha: (widget.clockOpacity * 0.82).clamp(0.35, 0.92));
+    final scale = (widget.compact ? 0.36 : 1.0) * widget.clockScale;
+    final (h, m, s) = _resolveTime();
+    final timeText = _formatTimeString(h, m, s);
+
+    Widget clockWidget = _buildClock(ink, scale, h, m, s, timeText);
+    if (widget.clockEffect == ClockEffect.glass &&
+        widget.clockStyle != ClockStyle.pill &&
+        !widget.compact) {
+      clockWidget = ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            decoration: BoxDecoration(
+              color: widget.useDarkInk
+                  ? Colors.white.withValues(alpha: 0.32)
+                  : Colors.black.withValues(alpha: 0.24),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: widget.useDarkInk
+                    ? Colors.black.withValues(alpha: 0.12)
+                    : Colors.white.withValues(alpha: 0.22),
+              ),
+            ),
+            child: clockWidget,
+          ),
+        ),
+      );
+    }
 
     return IgnorePointer(
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (!compact && notchStyle != NotchPreviewStyle.none)
+          if (!widget.compact && widget.notchStyle != NotchPreviewStyle.none)
             Positioned(
               top: 10,
               left: 0,
               right: 0,
               child: Center(
-                child: notchStyle == NotchPreviewStyle.dynamicIsland
+                child: widget.notchStyle == NotchPreviewStyle.dynamicIsland
                     ? Container(
                         width: 106,
                         height: 28,
@@ -73,56 +244,59 @@ class LockScreenOverlay extends StatelessWidget {
             ),
           Padding(
             padding: EdgeInsets.fromLTRB(
-              compact ? 10 : 24,
-              compact ? 14 : 62,
-              compact ? 10 : 24,
-              compact ? 14 : 156,
+              widget.compact ? 10 : 24,
+              widget.compact ? 14 : 62,
+              widget.compact ? 10 : 24,
+              widget.compact ? 14 : 156,
             ),
             child: Column(
+              crossAxisAlignment: widget.clockAlign.crossAxis,
               children: [
                 Icon(
                   Icons.lock_outline_rounded,
-                  size: compact ? 10 : 15,
+                  size: widget.compact ? 10 : 15,
                   color: subInk,
                 ),
-                SizedBox(height: compact ? 4 : 8),
+                SizedBox(height: widget.compact ? 4 : 8),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    'Saturday, Dec 26',
+                    _formatDateText(),
                     style: TextStyle(
                       color: subInk,
-                      fontSize: compact ? 8.5 : 14,
+                      fontFamily: widget.clockFont.fontFamily,
+                      fontSize: widget.compact ? 8.5 : 14,
                       fontWeight: FontWeight.w500,
                       letterSpacing: 0.2,
+                      shadows: _buildShadows(ink),
                     ),
                   ),
                 ),
-                SizedBox(height: compact ? 2 : 4),
+                SizedBox(height: widget.compact ? 2 : 4),
                 FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: _buildClock(ink, timeScale),
+                  child: clockWidget,
                 ),
-                if (!compact && widgetRow != LockWidgetRow.none) ...[
+                if (!widget.compact && widget.widgetRow != LockWidgetRow.none) ...[
                   const SizedBox(height: 14),
                   _LockWidgetsStrip(
-                    row: widgetRow,
+                    row: widget.widgetRow,
                     ink: ink,
-                    useDarkInk: useDarkInk,
+                    useDarkInk: widget.useDarkInk,
                   ),
                 ],
                 const Spacer(),
-                if (!compact)
+                if (!widget.compact)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       _QuickActionBubble(
                         icon: Icons.flashlight_on_rounded,
-                        useDarkInk: useDarkInk,
+                        useDarkInk: widget.useDarkInk,
                       ),
                       _QuickActionBubble(
                         icon: Icons.camera_alt_outlined,
-                        useDarkInk: useDarkInk,
+                        useDarkInk: widget.useDarkInk,
                       ),
                     ],
                   ),
@@ -134,79 +308,135 @@ class LockScreenOverlay extends StatelessWidget {
     );
   }
 
-  Widget _buildClock(Color ink, double scale) {
-    switch (clockStyle) {
+  Widget _buildClock(
+    Color ink,
+    double scale,
+    int hour,
+    int minute,
+    int second,
+    String timeText,
+  ) {
+    final font = widget.clockFont;
+    final shadows = _buildShadows(ink);
+    final ff = font.fontFamily;
+
+    switch (widget.clockStyle) {
       case ClockStyle.minimal:
         return Text(
-          '09:41',
+          timeText,
           style: TextStyle(
             color: ink,
-            fontSize: 76 * scale,
-            fontWeight: FontWeight.w300,
-            letterSpacing: -3.2 * scale,
+            fontFamily: ff,
+            fontSize: 74 * scale,
+            fontWeight: font.adjustWeight(FontWeight.w300),
+            letterSpacing: font.adjustSpacing(-3.0) * scale,
             height: 0.98,
+            shadows: shadows,
           ),
         );
       case ClockStyle.stacked:
+        final hh = _formatHour(hour);
+        final mm = minute.toString().padLeft(2, '0');
         return Column(
           children: [
             Text(
-              '09',
+              hh,
               style: TextStyle(
                 color: ink,
-                fontSize: 66 * scale,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -2.0 * scale,
+                fontFamily: ff,
+                fontSize: 64 * scale,
+                fontWeight: font.adjustWeight(FontWeight.w800),
+                letterSpacing: font.adjustSpacing(-2.0) * scale,
                 height: 0.88,
+                shadows: shadows,
               ),
             ),
             Text(
-              '41',
+              mm,
               style: TextStyle(
-                color: ink.withValues(alpha: 0.82),
-                fontSize: 66 * scale,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -2.0 * scale,
+                color: ink.withValues(alpha: (widget.clockOpacity * 0.8).clamp(0.3, 1.0)),
+                fontFamily: ff,
+                fontSize: 64 * scale,
+                fontWeight: font.adjustWeight(FontWeight.w800),
+                letterSpacing: font.adjustSpacing(-2.0) * scale,
                 height: 0.88,
+                shadows: shadows,
               ),
             ),
           ],
         );
       case ClockStyle.serif:
         return Text(
-          '09:41',
+          timeText,
           style: TextStyle(
             color: ink,
-            fontSize: 68 * scale,
-            fontFamily: 'Georgia',
-            fontWeight: FontWeight.w400,
-            letterSpacing: 1.5 * scale,
+            fontSize: 66 * scale,
+            fontFamily: font == ClockFontFamily.clean ? 'Georgia' : ff,
+            fontWeight: font.adjustWeight(FontWeight.w400),
+            letterSpacing: font.adjustSpacing(1.5) * scale,
             height: 1.0,
+            shadows: shadows,
           ),
         );
       case ClockStyle.rounded:
         return Text(
-          '9:41',
+          timeText,
           style: TextStyle(
             color: ink,
-            fontSize: 82 * scale,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -2.4 * scale,
+            fontFamily: ff,
+            fontSize: 78 * scale,
+            fontWeight: font.adjustWeight(FontWeight.w700),
+            letterSpacing: font.adjustSpacing(-2.2) * scale,
             height: 0.96,
+            shadows: shadows,
           ),
         );
       case ClockStyle.outline:
         return Text(
-          '09:41',
+          timeText,
           style: TextStyle(
-            fontSize: 74 * scale,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -2.0 * scale,
+            fontFamily: ff,
+            fontSize: 72 * scale,
+            fontWeight: font.adjustWeight(FontWeight.w800),
+            letterSpacing: font.adjustSpacing(-2.0) * scale,
             height: 0.98,
             foreground: Paint()
               ..style = PaintingStyle.stroke
-              ..strokeWidth = (2.4 * scale).clamp(1.0, 2.8)
+              ..strokeWidth = (2.4 * scale).clamp(1.0, 3.0)
               ..color = ink,
+          ),
+        );
+      case ClockStyle.neon:
+        return Text(
+          timeText,
+          style: TextStyle(
+            color: Color.lerp(ink, Colors.white, 0.35)!,
+            fontFamily: ff,
+            fontSize: 70 * scale,
+            fontWeight: font.adjustWeight(FontWeight.w700),
+            letterSpacing: font.adjustSpacing(1.6) * scale,
+            height: 1.0,
+            shadows: [
+              Shadow(color: ink, blurRadius: 10 * scale),
+              Shadow(color: ink, blurRadius: 24 * scale),
+              Shadow(color: ink.withValues(alpha: 0.65), blurRadius: 42 * scale),
+            ],
+          ),
+        );
+      case ClockStyle.analog:
+        final dialSize = 132 * scale;
+        return SizedBox(
+          width: dialSize,
+          height: dialSize,
+          child: CustomPaint(
+            painter: _AnalogClockPainter(
+              hour: hour,
+              minute: minute,
+              second: second,
+              showSeconds: widget.showSeconds && !widget.compact,
+              ink: ink,
+              useDarkInk: widget.useDarkInk,
+            ),
           ),
         );
       case ClockStyle.pill:
@@ -220,23 +450,24 @@ class LockScreenOverlay extends StatelessWidget {
                 vertical: 10 * scale,
               ),
               decoration: BoxDecoration(
-                color: useDarkInk
+                color: widget.useDarkInk
                     ? Colors.white.withValues(alpha: 0.36)
                     : Colors.black.withValues(alpha: 0.28),
                 borderRadius: BorderRadius.circular(28 * scale),
                 border: Border.all(
-                  color: useDarkInk
+                  color: widget.useDarkInk
                       ? Colors.black.withValues(alpha: 0.12)
                       : Colors.white.withValues(alpha: 0.24),
                 ),
               ),
               child: Text(
-                '09:41',
+                timeText,
                 style: TextStyle(
                   color: ink,
+                  fontFamily: ff,
                   fontSize: 52 * scale,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -1.5 * scale,
+                  fontWeight: font.adjustWeight(FontWeight.w600),
+                  letterSpacing: font.adjustSpacing(-1.5) * scale,
                   height: 1.0,
                 ),
               ),
@@ -245,6 +476,106 @@ class LockScreenOverlay extends StatelessWidget {
         );
     }
   }
+}
+
+class _AnalogClockPainter extends CustomPainter {
+  const _AnalogClockPainter({
+    required this.hour,
+    required this.minute,
+    required this.second,
+    required this.showSeconds,
+    required this.ink,
+    required this.useDarkInk,
+  });
+
+  final int hour;
+  final int minute;
+  final int second;
+  final bool showSeconds;
+  final Color ink;
+  final bool useDarkInk;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width / 2 - 4;
+
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..color = (useDarkInk ? Colors.white : Colors.black).withValues(alpha: 0.22),
+    );
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0
+        ..color = ink.withValues(alpha: 0.8),
+    );
+
+    // Hour ticks
+    for (var i = 0; i < 12; i++) {
+      final a = (i / 12) * math.pi * 2 - math.pi / 2;
+      final isQuarter = i % 3 == 0;
+      final p1 = c + Offset(math.cos(a) * (r - (isQuarter ? 12 : 7)), math.sin(a) * (r - (isQuarter ? 12 : 7)));
+      final p2 = c + Offset(math.cos(a) * (r - 3), math.sin(a) * (r - 3));
+      canvas.drawLine(
+        p1,
+        p2,
+        Paint()
+          ..strokeWidth = isQuarter ? 2.4 : 1.3
+          ..strokeCap = StrokeCap.round
+          ..color = ink.withValues(alpha: isQuarter ? 0.95 : 0.55),
+      );
+    }
+
+    // Hour hand
+    final hAngle = ((hour % 12) + minute / 60) / 12 * math.pi * 2 - math.pi / 2;
+    canvas.drawLine(
+      c,
+      c + Offset(math.cos(hAngle) * (r * 0.52), math.sin(hAngle) * (r * 0.52)),
+      Paint()
+        ..strokeWidth = 3.8
+        ..strokeCap = StrokeCap.round
+        ..color = ink,
+    );
+
+    // Minute hand
+    final mAngle = (minute + second / 60) / 60 * math.pi * 2 - math.pi / 2;
+    canvas.drawLine(
+      c,
+      c + Offset(math.cos(mAngle) * (r * 0.74), math.sin(mAngle) * (r * 0.74)),
+      Paint()
+        ..strokeWidth = 2.6
+        ..strokeCap = StrokeCap.round
+        ..color = ink,
+    );
+
+    // Second hand
+    if (showSeconds) {
+      final sAngle = second / 60 * math.pi * 2 - math.pi / 2;
+      canvas.drawLine(
+        c,
+        c + Offset(math.cos(sAngle) * (r * 0.80), math.sin(sAngle) * (r * 0.80)),
+        Paint()
+          ..strokeWidth = 1.4
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xFFFF6B5B),
+      );
+    }
+
+    canvas.drawCircle(c, 3.6, Paint()..color = ink);
+  }
+
+  @override
+  bool shouldRepaint(covariant _AnalogClockPainter oldDelegate) =>
+      oldDelegate.hour != hour ||
+      oldDelegate.minute != minute ||
+      oldDelegate.second != second ||
+      oldDelegate.ink != ink ||
+      oldDelegate.showSeconds != showSeconds;
 }
 
 class _LockWidgetsStrip extends StatelessWidget {

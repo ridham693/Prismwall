@@ -6,9 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/wallpaper_item.dart';
 import '../widgets/procedural_wallpaper_painter.dart';
+import '../widgets/scene_3d_painter.dart';
 
-/// Renders any wallpaper (procedural, bundled asset, or customized widget tree
-/// via RepaintBoundary) into PNG/JPEG bytes so native Android WallpaperManager
+/// Renders any wallpaper (procedural, 3D scene, bundled asset, or customized widget
+/// tree via RepaintBoundary) into PNG/JPEG bytes so native Android WallpaperManager
 /// and MediaStore save the exact customized image.
 class WallpaperRenderer {
   WallpaperRenderer._();
@@ -19,6 +20,7 @@ class WallpaperRenderer {
     int height = 1920,
     double extraBlur = 0,
     double extraDim = 0,
+    Scene3DConfig? overrideScene3d,
     GlobalKey? boundaryKey,
   }) async {
     // Prefer exact snapshot of the preview boundary when available (captures
@@ -26,6 +28,17 @@ class WallpaperRenderer {
     if (boundaryKey != null && extraBlur == 0 && extraDim == 0) {
       final snapped = await captureBoundary(boundaryKey);
       if (snapped != null) return snapped;
+    }
+
+    final scene = overrideScene3d ?? item.scene3d;
+    if (scene != null) {
+      return renderScene3d(
+        scene,
+        width: width,
+        height: height,
+        blurSigma: extraBlur,
+        dimOpacity: extraDim,
+      );
     }
 
     // Fast high-res procedural rasterization off-screen (zero network / zero APK bloat)
@@ -96,6 +109,53 @@ class WallpaperRenderer {
     final canvas = Canvas(recorder, Offset.zero & size);
 
     ProceduralWallpaperPainter(config: config).paint(canvas, size);
+
+    if (dimOpacity > 0.005) {
+      canvas.drawRect(
+        Offset.zero & size,
+        Paint()..color = Colors.black.withValues(alpha: dimOpacity.clamp(0.0, 0.72)),
+      );
+    }
+
+    final picture = recorder.endRecording();
+    ui.Image image = await picture.toImage(width, height);
+    picture.dispose();
+
+    if (blurSigma > 0.1) {
+      final blurRec = ui.PictureRecorder();
+      final blurCanvas = Canvas(blurRec, Offset.zero & size);
+      blurCanvas.drawImage(
+        image,
+        Offset.zero,
+        Paint()
+          ..imageFilter = ui.ImageFilter.blur(
+            sigmaX: blurSigma * 2.0,
+            sigmaY: blurSigma * 2.0,
+          ),
+      );
+      image.dispose();
+      final blurPic = blurRec.endRecording();
+      image = await blurPic.toImage(width, height);
+      blurPic.dispose();
+    }
+
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return byteData?.buffer.asUint8List();
+  }
+
+  static Future<Uint8List?> renderScene3d(
+    Scene3DConfig config, {
+    int width = 1080,
+    int height = 1920,
+    double blurSigma = 0,
+    double dimOpacity = 0,
+  }) async {
+    final recorder = ui.PictureRecorder();
+    final size = Size(width.toDouble(), height.toDouble());
+    final canvas = Canvas(recorder, Offset.zero & size);
+
+    Scene3DPainter(config: config).paint(canvas, size);
 
     if (dimOpacity > 0.005) {
       canvas.drawRect(

@@ -682,15 +682,77 @@ class WallpaperCatalog {
     'Ascent', 'Vow', 'Pulse', 'Mirage', 'Echo', 'Reign', 'Crest', 'Veil', 'Nocturne', 'Drift',
   ];
 
+  static const List<(String, List<Color>)> scene3dPalettes = [
+    ('Cyber Cyan', [Color(0xFF05080F), Color(0xFF142D4C), Color(0xFF38BDF8), Color(0xFFE0F7FF)]),
+    ('Obsidian Gold', [Color(0xFF08080A), Color(0xFF282420), Color(0xFFD9A65B), Color(0xFFFFF0D4)]),
+    ('Neon Violet', [Color(0xFF05020A), Color(0xFF2B1055), Color(0xFFA855F7), Color(0xFF54F0FF)]),
+    ('Crimson Void', [Color(0xFF070406), Color(0xFF3A1220), Color(0xFFE11D48), Color(0xFFFFC1A6)]),
+    ('Emerald Core', [Color(0xFF040B09), Color(0xFF0E382E), Color(0xFF2DD4BF), Color(0xFFD9FFF6)]),
+    ('Solar Dusk', [Color(0xFF0E0B1A), Color(0xFF432371), Color(0xFFFA8231), Color(0xFFFFF3B0)]),
+  ];
+
   /// Lazily generated library of:
   /// - 30 real bundled images (12 bespoke + 18 free-license web)
+  /// - 24 real interactive 3D projected wallpapers (6 scenes × 4 styles/palettes)
   /// - 1,000 original copyright-free anime-inspired procedural wallpapers (10 moods × 100)
   /// - 1,080 general lightweight procedural wallpapers
-  /// = 2,110 total wallpapers with minimal APK size.
+  /// = 2,134 total wallpapers with minimal APK size.
   static final List<WallpaperItem> wallpapers = _buildCatalog();
 
   static List<WallpaperItem> _buildCatalog() {
     final list = <WallpaperItem>[...featuredArtworks];
+
+    // 24 real perspective-projected 3D wallpapers (interactive drag-to-orbit + auto-spin)
+    const sceneTypes = Scene3DType.values;
+    const renderModes = Scene3DRenderMode.values;
+    const sceneTitles = {
+      Scene3DType.cubeMatrix: ['Orbit Matrix', 'Glass Cubes', 'Mono Blocks', 'Prism Grid'],
+      Scene3DType.wireGlobe: ['Geo Sphere', 'Holo Globe', 'Orbital Net', 'Cyber Planet'],
+      Scene3DType.cyberGrid: ['Vapor Plane', 'Horizon Mesh', 'Grid Runner', 'Neon Valley'],
+      Scene3DType.prismRings: ['Gyro Core', 'Astra Rings', 'Quantum Orbit', 'Halo Array'],
+      Scene3DType.crystalPoly: ['Octa Prism', 'Shard Core', 'Quartz Facet', 'Astral Gem'],
+      Scene3DType.hyperTunnel: ['Hex Portal', 'Warp Corridor', 'Void Gate', 'Depth Loop'],
+    };
+
+    for (var i = 0; i < 24; i++) {
+      final type = sceneTypes[i % sceneTypes.length];
+      final variant = i ~/ sceneTypes.length;
+      final palIdx = (i + variant) % scene3dPalettes.length;
+      final (palName, colors) = scene3dPalettes[palIdx];
+      final mode = renderModes[(i + variant) % renderModes.length];
+      final title = sceneTitles[type]![variant];
+      final numCode = (i + 1).toString().padLeft(4, '0');
+
+      list.add(
+        WallpaperItem(
+          id: 's3d_$numCode',
+          title: title,
+          subtitle: '3D · $palName · ${mode.label}',
+          category: WallpaperCategory.abstract3d,
+          tones: const [ColorTone.dark, ColorTone.cool],
+          palette: colors,
+          setId: 'set_3d_spatial',
+          isLightTop: false,
+          description:
+              'Interactive real-time 3D ${type.label.toLowerCase()} scene rendered with perspective projection and ${mode.label.toLowerCase()} shading. Drag to orbit or customize in 3D Studio.',
+          scene3d: Scene3DConfig(
+            type: type,
+            colors: colors,
+            renderMode: mode,
+            rotX: 0.25 + variant * 0.14,
+            rotY: 0.45 + i * 0.28,
+            zoom: 0.96 + (variant % 2) * 0.08,
+            glow: 0.65 + (i % 3) * 0.12,
+            starDensity: 0.55 + (i % 3) * 0.15,
+            autoOrbit: true,
+          ),
+          artist: 'PrismWall 3D Engine',
+          resolution: '1080 × 1920',
+          aspectRatio: const [0.58, 0.62, 0.60, 0.64][variant % 4],
+          isFeatured: i < 2,
+        ),
+      );
+    }
 
     // 1,000 original anime-inspired wallpapers interleaved across 10 distinct moods
     const totalAnime = 1000;
@@ -1025,6 +1087,16 @@ class WallpaperCatalog {
       category: WallpaperCategory.anime,
       wallpaperIds: ['anime_v2_0010', 'anime_v2_0020', 'anime_v2_0030'],
       accent: Color(0xFF3B82F6),
+    ),
+    WallpaperSet(
+      id: 'set_3d_spatial',
+      title: '3D Spatial',
+      tagline: 'Interactive orbits, grids & crystals (24)',
+      description:
+          'Real perspective-projected 3D scenes with drag-to-orbit rotation, shaded/wire/glass modes, glow, and crisp 1080×1920 export.',
+      category: WallpaperCategory.abstract3d,
+      wallpaperIds: ['s3d_0001', 's3d_0002', 's3d_0004'],
+      accent: Color(0xFF38BDF8),
     ),
   ];
 
