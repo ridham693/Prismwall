@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/app_shell.dart';
+import 'screens/onboarding_screen.dart';
 import 'state/app_state.dart';
 
 void main() {
@@ -10,19 +11,55 @@ void main() {
 }
 
 class PrismWallApp extends StatefulWidget {
-  const PrismWallApp({super.key});
+  const PrismWallApp({
+    super.key,
+    this.initialState,
+    this.skipHydration = false,
+  });
+
+  final AppState? initialState;
+  final bool skipHydration;
 
   @override
   State<PrismWallApp> createState() => _PrismWallAppState();
 }
 
 class _PrismWallAppState extends State<PrismWallApp> {
-  final AppState _state = AppState();
+  late final AppState _state;
+  late final bool _ownsState;
+  bool? _lastIsDark;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialState != null) {
+      _state = widget.initialState!;
+      _ownsState = false;
+    } else {
+      _state = AppState();
+      _ownsState = true;
+    }
+    if (!widget.skipHydration) {
+      _state.loadFromStorage();
+    }
+  }
 
   @override
   void dispose() {
-    _state.dispose();
+    if (_ownsState) {
+      _state.dispose();
+    }
     super.dispose();
+  }
+
+  void _syncSystemUi(bool isDark) {
+    if (_lastIsDark == isDark) return;
+    _lastIsDark = isDark;
+    SystemChrome.setSystemUIOverlayStyle(
+      isDark
+          ? SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent)
+          : SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
+    );
   }
 
   @override
@@ -33,11 +70,7 @@ class _PrismWallAppState extends State<PrismWallApp> {
         listenable: _state,
         builder: (context, _) {
           final design = _state.designTheme;
-          SystemChrome.setSystemUIOverlayStyle(
-            design.isDark
-                ? SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent)
-                : SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
-          );
+          _syncSystemUi(design.isDark);
 
           return MaterialApp(
             title: 'PrismWall',
@@ -57,7 +90,7 @@ class _PrismWallAppState extends State<PrismWallApp> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         child: Container(
-                          width: 430,
+                          width: constraints.maxWidth >= 900 ? 440 : 420,
                           clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(36),
@@ -69,7 +102,8 @@ class _PrismWallAppState extends State<PrismWallApp> {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withValues(alpha: design.isDark ? 0.55 : 0.18),
+                                color: Colors.black
+                                    .withValues(alpha: design.isDark ? 0.55 : 0.18),
                                 blurRadius: 48,
                                 offset: const Offset(0, 20),
                               ),
@@ -77,7 +111,10 @@ class _PrismWallAppState extends State<PrismWallApp> {
                           ),
                           child: MediaQuery(
                             data: MediaQuery.of(context).copyWith(
-                              size: Size(430, constraints.maxHeight - 32),
+                              size: Size(
+                                constraints.maxWidth >= 900 ? 440 : 420,
+                                constraints.maxHeight - 32,
+                              ),
                             ),
                             child: child ?? const SizedBox.shrink(),
                           ),
@@ -88,7 +125,9 @@ class _PrismWallAppState extends State<PrismWallApp> {
                 },
               );
             },
-            home: const AppShell(),
+            home: _state.onboardingCompleted
+                ? const AppShell()
+                : OnboardingScreen(onComplete: _state.completeOnboarding),
           );
         },
       ),

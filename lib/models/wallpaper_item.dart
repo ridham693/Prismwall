@@ -185,6 +185,49 @@ class Scene3DConfig {
       orbitSpeed: orbitSpeed ?? this.orbitSpeed,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'type': type.name,
+        'colors': colors.map((c) => c.toARGB32()).toList(growable: false),
+        'renderMode': renderMode.name,
+        'rotX': rotX,
+        'rotY': rotY,
+        'rotZ': rotZ,
+        'zoom': zoom,
+        'depth': depth,
+        'glow': glow,
+        'starDensity': starDensity,
+        'autoOrbit': autoOrbit,
+        'orbitSpeed': orbitSpeed,
+      };
+
+  static Scene3DConfig fromJson(Map<String, dynamic> json) {
+    final typeName = json['type'] as String?;
+    final modeName = json['renderMode'] as String?;
+    final rawColors = (json['colors'] as List<dynamic>?) ?? const [];
+    return Scene3DConfig(
+      type: Scene3DType.values.firstWhere(
+        (e) => e.name == typeName,
+        orElse: () => Scene3DType.cubeMatrix,
+      ),
+      colors: rawColors.isEmpty
+          ? const [Color(0xFF0B1020), Color(0xFF22D3EE), Color(0xFF818CF8)]
+          : rawColors.map((v) => Color((v as num).toInt())).toList(),
+      renderMode: Scene3DRenderMode.values.firstWhere(
+        (e) => e.name == modeName,
+        orElse: () => Scene3DRenderMode.shaded,
+      ),
+      rotX: (json['rotX'] as num?)?.toDouble() ?? 0.35,
+      rotY: (json['rotY'] as num?)?.toDouble() ?? 0.55,
+      rotZ: (json['rotZ'] as num?)?.toDouble() ?? 0.0,
+      zoom: (json['zoom'] as num?)?.toDouble() ?? 1.0,
+      depth: (json['depth'] as num?)?.toDouble() ?? 1.0,
+      glow: (json['glow'] as num?)?.toDouble() ?? 0.65,
+      starDensity: (json['starDensity'] as num?)?.toDouble() ?? 0.6,
+      autoOrbit: (json['autoOrbit'] as bool?) ?? true,
+      orbitSpeed: (json['orbitSpeed'] as num?)?.toDouble() ?? 0.85,
+    );
+  }
 }
 
 enum PhotoFilterPreset {
@@ -589,6 +632,98 @@ class PhotoEditSettings {
       0, 0, 0, 1, 0,
     ];
   }
+
+  Map<String, dynamic> toJson() => {
+        'scale': scale,
+        'offsetX': offsetX,
+        'offsetY': offsetY,
+        'quarterTurns': quarterTurns,
+        'tiltDegrees': tiltDegrees,
+        'flipHorizontal': flipHorizontal,
+        'flipVertical': flipVertical,
+        'preset': preset.name,
+        'brightness': brightness,
+        'exposure': exposure,
+        'contrast': contrast,
+        'saturation': saturation,
+        'warmth': warmth,
+        'tint': tint,
+        'fade': fade,
+        'blur': blur,
+        'dim': dim,
+        'vignette': vignette,
+        'grain': grain,
+        'topScrim': topScrim,
+        'colorWashColor': colorWashColor.toARGB32(),
+        'colorWashOpacity': colorWashOpacity,
+        'frameStyle': frameStyle.name,
+        'frameColor': frameColor.toARGB32(),
+        'frameThickness': frameThickness,
+        'frameRadius': frameRadius,
+        'captionText': captionText,
+        'captionStyle': captionStyle.name,
+        'captionPosition': captionPosition.name,
+        'captionSize': captionSize,
+        'captionColor': captionColor.toARGB32(),
+        'captionBackdrop': captionBackdrop,
+        'useDarkInk': useDarkInk,
+      };
+
+  static PhotoEditSettings fromJson(Map<String, dynamic> json) {
+    return PhotoEditSettings(
+      scale: (json['scale'] as num?)?.toDouble() ?? 1.0,
+      offsetX: (json['offsetX'] as num?)?.toDouble() ?? 0.0,
+      offsetY: (json['offsetY'] as num?)?.toDouble() ?? 0.0,
+      quarterTurns: (json['quarterTurns'] as num?)?.toInt() ?? 0,
+      tiltDegrees: (json['tiltDegrees'] as num?)?.toDouble() ?? 0.0,
+      flipHorizontal: (json['flipHorizontal'] as bool?) ?? false,
+      flipVertical: (json['flipVertical'] as bool?) ?? false,
+      preset: PhotoFilterPreset.values.firstWhere(
+        (e) => e.name == json['preset'],
+        orElse: () => PhotoFilterPreset.original,
+      ),
+      brightness: (json['brightness'] as num?)?.toDouble() ?? 0.0,
+      exposure: (json['exposure'] as num?)?.toDouble() ?? 0.0,
+      contrast: (json['contrast'] as num?)?.toDouble() ?? 1.0,
+      saturation: (json['saturation'] as num?)?.toDouble() ?? 1.0,
+      warmth: (json['warmth'] as num?)?.toDouble() ?? 0.0,
+      tint: (json['tint'] as num?)?.toDouble() ?? 0.0,
+      fade: (json['fade'] as num?)?.toDouble() ?? 0.0,
+      blur: (json['blur'] as num?)?.toDouble() ?? 0.0,
+      dim: (json['dim'] as num?)?.toDouble() ?? 0.0,
+      vignette: (json['vignette'] as num?)?.toDouble() ?? 0.0,
+      grain: (json['grain'] as num?)?.toDouble() ?? 0.0,
+      topScrim: (json['topScrim'] as num?)?.toDouble() ?? 0.18,
+      colorWashColor: json['colorWashColor'] != null
+          ? Color((json['colorWashColor'] as num).toInt())
+          : const Color(0xFF287C87),
+      colorWashOpacity: (json['colorWashOpacity'] as num?)?.toDouble() ?? 0.0,
+      frameStyle: WallpaperFrameStyle.values.firstWhere(
+        (e) => e.name == json['frameStyle'],
+        orElse: () => WallpaperFrameStyle.none,
+      ),
+      frameColor: json['frameColor'] != null
+          ? Color((json['frameColor'] as num).toInt())
+          : const Color(0xFFF7F4EE),
+      frameThickness: (json['frameThickness'] as num?)?.toDouble() ?? 12.0,
+      frameRadius: (json['frameRadius'] as num?)?.toDouble() ?? 16.0,
+      captionText: (json['captionText'] as String?) ?? '',
+      captionStyle: CaptionStyle.values.firstWhere(
+        (e) => e.name == json['captionStyle'],
+        orElse: () => CaptionStyle.cleanSans,
+      ),
+      captionPosition: CaptionPosition.values.firstWhere(
+        (e) => e.name == json['captionPosition'],
+        orElse: () => CaptionPosition.lower,
+      ),
+      captionSize: (json['captionSize'] as num?)?.toDouble() ?? 20.0,
+      captionColor: json['captionColor'] != null
+          ? Color((json['captionColor'] as num).toInt())
+          : Colors.white,
+      captionBackdrop: (json['captionBackdrop'] as bool?) ?? false,
+      useDarkInk: (json['useDarkInk'] as bool?) ?? false,
+    );
+  }
 }
 
 @immutable
@@ -604,6 +739,28 @@ class ProceduralWallpaperConfig {
   final List<Color> colors;
   final int seed;
   final double grain;
+
+  Map<String, dynamic> toJson() => {
+        'pattern': pattern.name,
+        'colors': colors.map((c) => c.toARGB32()).toList(growable: false),
+        'seed': seed,
+        'grain': grain,
+      };
+
+  static ProceduralWallpaperConfig fromJson(Map<String, dynamic> json) {
+    final rawColors = (json['colors'] as List<dynamic>?) ?? const [];
+    return ProceduralWallpaperConfig(
+      pattern: ProceduralPattern.values.firstWhere(
+        (e) => e.name == json['pattern'],
+        orElse: () => ProceduralPattern.meshAura,
+      ),
+      colors: rawColors.isEmpty
+          ? const [Color(0xFF0E141B), Color(0xFF2B6073), Color(0xFFD68C5C)]
+          : rawColors.map((v) => Color((v as num).toInt())).toList(),
+      seed: (json['seed'] as num?)?.toInt() ?? 1,
+      grain: (json['grain'] as num?)?.toDouble() ?? 0.14,
+    );
+  }
 }
 
 @immutable
@@ -622,6 +779,7 @@ class WallpaperItem {
     this.procedural,
     this.scene3d,
     this.imageBytes,
+    this.localFileName,
     this.photoEdits,
     this.artist = 'PrismWall Studio',
     this.resolution = '2160 × 3840',
@@ -647,6 +805,7 @@ class WallpaperItem {
   final ProceduralWallpaperConfig? procedural;
   final Scene3DConfig? scene3d;
   final Uint8List? imageBytes;
+  final String? localFileName;
   final PhotoEditSettings? photoEdits;
   final String artist;
   final String resolution;
@@ -663,6 +822,7 @@ class WallpaperItem {
     bool? isLightTop,
     String? description,
     Scene3DConfig? scene3d,
+    String? localFileName,
     PhotoEditSettings? photoEdits,
   }) {
     return WallpaperItem(
@@ -679,11 +839,85 @@ class WallpaperItem {
       procedural: procedural,
       scene3d: scene3d ?? this.scene3d,
       imageBytes: imageBytes,
+      localFileName: localFileName ?? this.localFileName,
       photoEdits: photoEdits ?? this.photoEdits,
       artist: artist,
       resolution: resolution,
       aspectRatio: aspectRatio,
       isFeatured: isFeatured,
+    );
+  }
+
+  Map<String, dynamic> toCustomJson() => {
+        'id': id,
+        'title': title,
+        'subtitle': subtitle,
+        'category': category.name,
+        'tones': tones.map((t) => t.name).toList(growable: false),
+        'palette': palette.map((c) => c.toARGB32()).toList(growable: false),
+        'setId': setId,
+        'isLightTop': isLightTop,
+        'description': description,
+        'assetPath': assetPath,
+        'procedural': procedural?.toJson(),
+        'scene3d': scene3d?.toJson(),
+        'localFileName': localFileName,
+        'photoEdits': photoEdits?.toJson(),
+        'artist': artist,
+        'resolution': resolution,
+        'aspectRatio': aspectRatio,
+      };
+
+  static WallpaperItem? fromCustomJson(
+    Map<String, dynamic> json, {
+    Uint8List? imageBytes,
+  }) {
+    final proceduralMap = json['procedural'] as Map<String, dynamic>?;
+    final scene3dMap = json['scene3d'] as Map<String, dynamic>?;
+    final assetPath = json['assetPath'] as String?;
+    if (proceduralMap == null &&
+        scene3dMap == null &&
+        assetPath == null &&
+        imageBytes == null) {
+      return null;
+    }
+    final rawTones = (json['tones'] as List<dynamic>?) ?? const [];
+    final rawPalette = (json['palette'] as List<dynamic>?) ?? const [];
+    return WallpaperItem(
+      id: (json['id'] as String?) ?? 'custom_${DateTime.now().millisecondsSinceEpoch}',
+      title: (json['title'] as String?) ?? 'Custom Wallpaper',
+      subtitle: (json['subtitle'] as String?) ?? 'Studio Export',
+      category: WallpaperCategory.values.firstWhere(
+        (e) => e.name == json['category'],
+        orElse: () => WallpaperCategory.personal,
+      ),
+      tones: rawTones
+          .map(
+            (name) => ColorTone.values.firstWhere(
+              (t) => t.name == name,
+              orElse: () => ColorTone.neutral,
+            ),
+          )
+          .toList(),
+      palette: rawPalette.isEmpty
+          ? const [Color(0xFF1E2228), Color(0xFFD68C5C)]
+          : rawPalette.map((v) => Color((v as num).toInt())).toList(),
+      setId: (json['setId'] as String?) ?? 'custom_studio',
+      isLightTop: (json['isLightTop'] as bool?) ?? false,
+      description: (json['description'] as String?) ?? '',
+      assetPath: assetPath,
+      procedural: proceduralMap != null
+          ? ProceduralWallpaperConfig.fromJson(proceduralMap)
+          : null,
+      scene3d: scene3dMap != null ? Scene3DConfig.fromJson(scene3dMap) : null,
+      imageBytes: imageBytes,
+      localFileName: json['localFileName'] as String?,
+      photoEdits: json['photoEdits'] is Map<String, dynamic>
+          ? PhotoEditSettings.fromJson(json['photoEdits'] as Map<String, dynamic>)
+          : null,
+      artist: (json['artist'] as String?) ?? 'You',
+      resolution: (json['resolution'] as String?) ?? '2160 × 3840',
+      aspectRatio: (json['aspectRatio'] as num?)?.toDouble() ?? 0.62,
     );
   }
 }
@@ -707,4 +941,49 @@ class WallpaperSet {
   final WallpaperCategory category;
   final List<String> wallpaperIds;
   final Color accent;
+}
+
+@immutable
+class UserCollection {
+  const UserCollection({
+    required this.id,
+    required this.name,
+    required this.wallpaperIds,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String name;
+  final List<String> wallpaperIds;
+  final DateTime createdAt;
+
+  UserCollection copyWith({
+    String? name,
+    List<String>? wallpaperIds,
+  }) {
+    return UserCollection(
+      id: id,
+      name: name ?? this.name,
+      wallpaperIds: wallpaperIds ?? this.wallpaperIds,
+      createdAt: createdAt,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'wallpaperIds': wallpaperIds,
+        'createdAt': createdAt.toIso8601String(),
+      };
+
+  static UserCollection fromJson(Map<String, dynamic> json) {
+    final ids = (json['wallpaperIds'] as List<dynamic>?) ?? const [];
+    return UserCollection(
+      id: (json['id'] as String?) ?? 'col_${DateTime.now().millisecondsSinceEpoch}',
+      name: (json['name'] as String?) ?? 'Collection',
+      wallpaperIds: ids.map((e) => e.toString()).toList(),
+      createdAt: DateTime.tryParse((json['createdAt'] as String?) ?? '') ??
+          DateTime.now(),
+    );
+  }
 }

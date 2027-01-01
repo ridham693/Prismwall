@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/wallpaper_catalog.dart';
 import '../models/wallpaper_item.dart';
+import '../services/wallpaper_platform_service.dart';
 import '../state/app_state.dart';
 import '../theme/app_design_theme.dart';
 import '../widgets/wallpaper_artwork.dart';
@@ -72,60 +73,62 @@ class SetsScreen extends StatelessWidget {
                 const SizedBox(height: 18),
                 SizedBox(
                   height: 220,
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < items.length; i++) ...[
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              Navigator.of(ctx).pop();
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => WallpaperPreviewScreen(item: items[i]),
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: items.length > 8 ? 8 : items.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, i) => GestureDetector(
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => WallpaperPreviewScreen(item: items[i]),
+                          ),
+                        );
+                      },
+                      child: SizedBox(
+                        width: 112,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(
+                            state.cornerStyle.cardRadius * 0.8,
+                          ),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              WallpaperArtwork(item: items[i], cacheWidth: 360),
+                              const DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    stops: [0.55, 1],
+                                    colors: [
+                                      Colors.transparent,
+                                      Color(0xBD0A0B0E),
+                                    ],
+                                  ),
                                 ),
-                              );
-                            },
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(
-                                state.cornerStyle.cardRadius * 0.8,
                               ),
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  WallpaperArtwork(item: items[i]),
-                                  const DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        stops: [0.55, 1],
-                                        colors: [Colors.transparent, Color(0xBD0A0B0E)],
-                                      ),
-                                    ),
+                              Positioned(
+                                left: 8,
+                                right: 8,
+                                bottom: 8,
+                                child: Text(
+                                  items[i].title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
                                   ),
-                                  Positioned(
-                                    left: 8,
-                                    right: 8,
-                                    bottom: 8,
-                                    child: Text(
-                                      items[i].title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
-                            ),
+                            ],
                           ),
                         ),
-                        if (i < items.length - 1) const SizedBox(width: 8),
-                      ],
-                    ],
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -133,18 +136,17 @@ class SetsScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () {
-                          state.setRotationSet(set.id);
-                          if (state.rotationFrequency == RotationFrequency.off) {
-                            state.setRotationFrequency(RotationFrequency.daily);
-                          }
+                        onPressed: () async {
+                          await state.setRotationSet(set.id);
+                          final result =
+                              state.rotationFrequency == RotationFrequency.off
+                                  ? await state
+                                      .setRotationFrequency(RotationFrequency.daily)
+                                  : await state.syncAutoRotateSchedule();
+                          if (!ctx.mounted) return;
                           Navigator.of(ctx).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'Auto-rotate set to "${set.title}"',
-                              ),
-                            ),
+                            SnackBar(content: Text(result.message)),
                           );
                         },
                         style: OutlinedButton.styleFrom(
@@ -170,7 +172,9 @@ class SetsScreen extends StatelessWidget {
                           Navigator.of(ctx).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Saved all ${items.length} walls from "${set.title}"'),
+                              content: Text(
+                                'Saved all ${items.length} walls from "${set.title}"',
+                              ),
                             ),
                           );
                         },
@@ -237,7 +241,7 @@ class SetsScreen extends StatelessWidget {
             ),
           ),
         ),
-        // Auto-rotate schedule card
+        // Auto-rotate schedule card backed by Android JobScheduler
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -260,7 +264,11 @@ class SetsScreen extends StatelessWidget {
                           color: theme.accent.withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(11),
                         ),
-                        child: Icon(Icons.autorenew_rounded, color: theme.accent, size: 19),
+                        child: Icon(
+                          Icons.autorenew_rounded,
+                          color: theme.accent,
+                          size: 19,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -285,15 +293,42 @@ class SetsScreen extends StatelessWidget {
                           ],
                         ),
                       ),
+                      TextButton.icon(
+                        onPressed: () async {
+                          final res = await state.rotateNow();
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(res.message)),
+                          );
+                        },
+                        style: TextButton.styleFrom(
+                          foregroundColor: theme.accent,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        icon: const Icon(Icons.skip_next_rounded, size: 17),
+                        label: const Text(
+                          'Rotate',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       for (final freq in RotationFrequency.values) ...[
                         Expanded(
                           child: GestureDetector(
-                            onTap: () => state.setRotationFrequency(freq),
+                            onTap: () async {
+                              final res = await state.setRotationFrequency(freq);
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(res.message)),
+                              );
+                            },
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 180),
                               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -312,7 +347,7 @@ class SetsScreen extends StatelessWidget {
                                   color: state.rotationFrequency == freq
                                       ? theme.accentForeground
                                       : theme.textSecondary,
-                                  fontSize: 10.5,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -324,6 +359,64 @@ class SetsScreen extends StatelessWidget {
                       ],
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        'Target:',
+                        style: TextStyle(
+                          color: theme.textSecondary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      for (final target in WallpaperTarget.values)
+                        GestureDetector(
+                          onTap: () => state.setRotationTarget(target),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: state.rotationTarget == target
+                                  ? theme.accentSoft
+                                  : theme.surfaceElevated,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: state.rotationTarget == target
+                                    ? theme.accent
+                                    : theme.border,
+                              ),
+                            ),
+                            child: Text(
+                              target.label,
+                              style: TextStyle(
+                                color: state.rotationTarget == target
+                                    ? theme.accent
+                                    : theme.textSecondary,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (!WallpaperPlatformService.isAndroid) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Scheduled background rotation uses Android JobScheduler and runs natively in the Android APK. On iOS/Web, rotation preferences are saved for preview only.',
+                      style: TextStyle(
+                        color: theme.textTertiary,
+                        fontSize: 11,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -339,8 +432,8 @@ class SetsScreen extends StatelessWidget {
               final set = WallpaperCatalog.sets[index];
               final items = WallpaperCatalog.itemsForSet(set);
               final isSaved = state.isSetSaved(set.id);
-              final isRotating =
-                  state.rotationSetId == set.id && state.rotationFrequency != RotationFrequency.off;
+              final isRotating = state.rotationSetId == set.id &&
+                  state.rotationFrequency != RotationFrequency.off;
               return _SetCard(
                 set: set,
                 items: items,
@@ -464,7 +557,9 @@ class _SetCard extends StatelessWidget {
                       GestureDetector(
                         onTap: onToggleSave,
                         child: Icon(
-                          isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                          isSaved
+                              ? Icons.bookmark_rounded
+                              : Icons.bookmark_border_rounded,
                           size: 20,
                           color: isSaved ? theme.accent : theme.textSecondary,
                         ),
@@ -499,7 +594,9 @@ class _SetCard extends StatelessWidget {
                           height: 14,
                           margin: const EdgeInsets.only(right: 5),
                           decoration: BoxDecoration(
-                            color: item.palette.length > 1 ? item.palette[1] : item.palette[0],
+                            color: item.palette.length > 1
+                                ? item.palette[1]
+                                : item.palette[0],
                             shape: BoxShape.circle,
                             border: Border.all(color: theme.border),
                           ),
@@ -513,7 +610,11 @@ class _SetCard extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      Icon(Icons.chevron_right_rounded, size: 16, color: theme.accent),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: theme.accent,
+                      ),
                     ],
                   ),
                 ],
@@ -551,7 +652,7 @@ class _MiniStackTile extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
-        child: WallpaperArtwork(item: item),
+        child: WallpaperArtwork(item: item, cacheWidth: 220),
       ),
     );
   }

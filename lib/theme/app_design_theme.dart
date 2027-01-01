@@ -248,6 +248,9 @@ class AppDesignTheme {
   final Color border;
   final Color navSurface;
   final Color outerCanvas;
+
+  Color get accentSoft => accent.withValues(alpha: 0.16);
+  Color get textTertiary => textSecondary.withValues(alpha: 0.72);
   final List<Color> swatch;
   final CornerStyle defaultCornerStyle;
 

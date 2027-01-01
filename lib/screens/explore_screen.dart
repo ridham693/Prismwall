@@ -22,6 +22,7 @@ class ExploreScreen extends StatefulWidget {
 
 class _ExploreScreenState extends State<ExploreScreen> {
   final PageController _heroController = PageController(viewportFraction: 0.90);
+  final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   int _heroIndex = 0;
   bool _searchOpen = false;
@@ -29,8 +30,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
   @override
   void dispose() {
     _heroController.dispose();
+    _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _resetScrollToTop() {
+    if (_scrollController.hasClients && _scrollController.offset > 80) {
+      _scrollController.jumpTo(0);
+    }
   }
 
   void _openPreview(WallpaperItem item, {Object? heroTag}) {
@@ -47,8 +55,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final theme = state.designTheme;
     final items = state.filteredWallpapers;
     final featured = state.featuredWallpapers;
+    final daily = state.dailyWallpaper;
+    final recommended = state.recommendedWallpapers;
+    final isBrowsingDefault = !_searchOpen &&
+        state.selectedCategory == WallpaperCategory.all &&
+        state.selectedTone == null;
+    final visibleCount =
+        items.length > state.visibleLimit ? state.visibleLimit : items.length;
 
     return CustomScrollView(
+      controller: _scrollController,
       slivers: [
         // Header bar
         SliverToBoxAdapter(
@@ -118,7 +134,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
           ),
         ),
-        // Expandable search bar
+        // Expandable search bar (supports text + hex color lookup)
         if (_searchOpen)
           SliverToBoxAdapter(
             child: Padding(
@@ -129,9 +145,27 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 onChanged: state.setSearchQuery,
                 style: TextStyle(color: theme.textPrimary, fontSize: 14),
                 decoration: InputDecoration(
-                  hintText: 'Search anime, dunes, prism, minimalist...',
-                  hintStyle: TextStyle(color: theme.textSecondary, fontSize: 13.5),
-                  prefixIcon: Icon(Icons.search_rounded, color: theme.textSecondary, size: 20),
+                  hintText: 'Search style, anime, 3D, or hex like #D68C5C...',
+                  hintStyle: TextStyle(color: theme.textSecondary, fontSize: 13),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: theme.textSecondary,
+                    size: 20,
+                  ),
+                  suffixIcon: _searchController.text.isEmpty
+                      ? null
+                      : IconButton(
+                          onPressed: () {
+                            _searchController.clear();
+                            state.setSearchQuery('');
+                            setState(() {});
+                          },
+                          icon: Icon(
+                            Icons.clear_rounded,
+                            color: theme.textSecondary,
+                            size: 18,
+                          ),
+                        ),
                   filled: true,
                   fillColor: theme.surface,
                   contentPadding: const EdgeInsets.symmetric(vertical: 12),
@@ -151,20 +185,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
               ),
             ),
           ),
-        // Featured editorial carousel (shown when browsing unfiltered)
-        if (!_searchOpen &&
-            state.selectedCategory == WallpaperCategory.all &&
-            state.selectedTone == null) ...[
+        // Featured editorial carousel (now includes 3D spatial spotlights)
+        if (isBrowsingDefault) ...[
           SliverToBoxAdapter(
             child: SizedBox(
-              height: 248,
+              height: 244,
               child: PageView.builder(
                 controller: _heroController,
                 itemCount: featured.length,
                 onPageChanged: (idx) => setState(() => _heroIndex = idx),
                 itemBuilder: (context, index) {
                   final item = featured[index];
-                  final radius = BorderRadius.circular(state.cornerStyle.cardRadius + 4);
+                  final radius =
+                      BorderRadius.circular(state.cornerStyle.cardRadius + 4);
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: GestureDetector(
@@ -179,14 +212,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
-                              WallpaperArtwork(item: item),
+                              WallpaperArtwork(item: item, cacheWidth: 960),
                               const DecoratedBox(
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
                                     begin: Alignment.topCenter,
                                     end: Alignment.bottomCenter,
                                     stops: [0.3, 1.0],
-                                    colors: [Colors.transparent, Color(0xD6090B0E)],
+                                    colors: [
+                                      Colors.transparent,
+                                      Color(0xD6090B0E),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -203,7 +239,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Text(
-                                            'FEATURED · ${item.category.label.toUpperCase()}',
+                                            item.is3D
+                                                ? '3D SPOTLIGHT · ${item.category.label.toUpperCase()}'
+                                                : 'FEATURED · ${item.category.label.toUpperCase()}',
                                             style: TextStyle(
                                               color: theme.accent,
                                               fontSize: 10.5,
@@ -225,7 +263,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                           Text(
                                             item.subtitle,
                                             style: TextStyle(
-                                              color: Colors.white.withValues(alpha: 0.78),
+                                              color: Colors.white
+                                                  .withValues(alpha: 0.78),
                                               fontSize: 12.5,
                                             ),
                                           ),
@@ -265,7 +304,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.only(top: 12, bottom: 8),
+              padding: const EdgeInsets.only(top: 10, bottom: 10),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -284,6 +323,120 @@ class _ExploreScreenState extends State<ExploreScreen> {
               ),
             ),
           ),
+          // Daily Pick compact highlight
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 2, 20, 14),
+              child: GestureDetector(
+                onTap: () => _openPreview(daily),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: theme.surface,
+                    borderRadius: BorderRadius.circular(state.cornerStyle.cardRadius),
+                    border: Border.all(color: theme.border),
+                  ),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          width: 56,
+                          height: 70,
+                          child: WallpaperArtwork(item: daily, cacheWidth: 220),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'DAILY PICK',
+                              style: TextStyle(
+                                color: theme.accent,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.0,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              daily.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: theme.textPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              daily.subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: theme.textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 14,
+                        color: theme.textSecondary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Smart Match / For You horizontal strip
+          if (recommended.isNotEmpty) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.auto_awesome_rounded, size: 14, color: theme.accent),
+                    const SizedBox(width: 6),
+                    Text(
+                      'FOR YOU · SMART MATCH',
+                      style: TextStyle(
+                        color: theme.textSecondary,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 138,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                  itemCount: recommended.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (context, index) {
+                    final item = recommended[index];
+                    return WallpaperCard(
+                      item: item,
+                      compact: true,
+                      onTap: () => _openPreview(item),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
         ],
         // Style category chips
         SliverToBoxAdapter(
@@ -299,14 +452,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       final selected = state.selectedCategory == category;
                       return GestureDetector(
                         key: Key('cat_${category.name}'),
-                        onTap: () => state.setCategory(category),
+                        onTap: () {
+                          state.setCategory(category);
+                          _resetScrollToTop();
+                        },
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 180),
-                          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 15,
+                            vertical: 9,
+                          ),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: selected ? theme.accent : theme.surface,
-                            borderRadius: BorderRadius.circular(state.cornerStyle.chipRadius),
+                            borderRadius:
+                                BorderRadius.circular(state.cornerStyle.chipRadius),
                             border: Border.all(
                               color: selected ? theme.accent : theme.border,
                             ),
@@ -314,7 +474,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           child: Text(
                             category.label,
                             style: TextStyle(
-                              color: selected ? theme.accentForeground : theme.textPrimary,
+                              color: selected
+                                  ? theme.accentForeground
+                                  : theme.textPrimary,
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                             ),
@@ -323,7 +485,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       );
                     },
                   ),
-                  if (index < WallpaperCategory.values.length - 1) const SizedBox(width: 8),
+                  if (index < WallpaperCategory.values.length - 1)
+                    const SizedBox(width: 8),
                 ],
               ],
             ),
@@ -344,7 +507,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                for (final tone in ColorTone.values) ...[
+                for (final tone in ColorTone.values)
                   GestureDetector(
                     onTap: () => state.toggleTone(tone),
                     child: AnimatedContainer(
@@ -364,12 +527,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
                     ),
                   ),
-                ],
                 const Spacer(),
                 GestureDetector(
                   onTap: () {
                     final all = GridDensity.values;
-                    final next = all[(all.indexOf(state.gridDensity) + 1) % all.length];
+                    final next =
+                        all[(all.indexOf(state.gridDensity) + 1) % all.length];
                     state.setGridDensity(next);
                   },
                   child: Container(
@@ -408,7 +571,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
           ),
         ),
-        // Wallpaper grid
+        // Wallpaper grid (all modes lazily virtualized!)
         if (items.isEmpty)
           SliverFillRemaining(
             hasScrollBody: false,
@@ -418,7 +581,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.filter_list_off_rounded, size: 36, color: theme.textSecondary),
+                    Icon(
+                      Icons.filter_list_off_rounded,
+                      size: 36,
+                      color: theme.textSecondary,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       'No matching wallpapers',
@@ -430,7 +597,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Try clearing your search or tone filter.',
+                      'Try clearing your search, hex color, or tone filter.',
                       style: TextStyle(color: theme.textSecondary, fontSize: 13),
                     ),
                     const SizedBox(height: 16),
@@ -441,7 +608,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       },
                       child: Text(
                         'Reset Filters',
-                        style: TextStyle(color: theme.accent, fontWeight: FontWeight.w700),
+                        style: TextStyle(
+                          color: theme.accent,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],
@@ -452,11 +622,50 @@ class _ExploreScreenState extends State<ExploreScreen> {
         else if (state.gridDensity == GridDensity.gallery)
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
-            sliver: SliverToBoxAdapter(
-              child: _MasonryTwoColumn(
-                items: items.take(state.visibleLimit).toList(growable: false),
-                onTap: (item) => _openPreview(item, heroTag: 'explore_${item.id}'),
-              ),
+            sliver: SliverList.builder(
+              itemCount: (visibleCount + 1) ~/ 2,
+              itemBuilder: (context, rowIndex) {
+                final leftIndex = rowIndex * 2;
+                final rightIndex = leftIndex + 1;
+                final leftItem = items[leftIndex];
+                final rightItem =
+                    rightIndex < visibleCount ? items[rightIndex] : null;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: WallpaperCard(
+                          item: leftItem,
+                          heroTag: 'explore_${leftItem.id}',
+                          onTap: () => _openPreview(
+                            leftItem,
+                            heroTag: 'explore_${leftItem.id}',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: rightItem != null
+                            ? Padding(
+                                padding:
+                                    EdgeInsets.only(top: rowIndex == 0 ? 18 : 0),
+                                child: WallpaperCard(
+                                  item: rightItem,
+                                  heroTag: 'explore_${rightItem.id}',
+                                  onTap: () => _openPreview(
+                                    rightItem,
+                                    heroTag: 'explore_${rightItem.id}',
+                                  ),
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
           )
         else if (state.gridDensity == GridDensity.compact)
@@ -473,9 +682,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     heroTag: 'explore_${items[index].id}',
                   ),
                 ),
-                childCount: items.length > state.visibleLimit
-                    ? state.visibleLimit
-                    : items.length,
+                childCount: visibleCount,
               ),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
@@ -489,9 +696,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
             sliver: SliverList.separated(
-              itemCount: items.length > state.visibleLimit
-                  ? state.visibleLimit
-                  : items.length,
+              itemCount: visibleCount,
               separatorBuilder: (_, _) => const SizedBox(height: 16),
               itemBuilder: (context, index) => WallpaperCard(
                 item: items[index],
@@ -504,7 +709,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               ),
             ),
           ),
-        // Pagination footer for browsing all 1,092+ wallpapers smoothly
+        // Pagination footer
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 112),
@@ -515,78 +720,29 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: theme.textPrimary,
                         side: BorderSide(color: theme.border),
-                        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 22,
+                          vertical: 12,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(24),
                         ),
                       ),
-                      icon: Icon(Icons.expand_more_rounded, color: theme.accent, size: 19),
+                      icon: Icon(
+                        Icons.expand_more_rounded,
+                        color: theme.accent,
+                        size: 19,
+                      ),
                       label: Text(
                         'Load more (${items.length - state.visibleLimit} left)',
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   )
                 : const SizedBox.shrink(),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _MasonryTwoColumn extends StatelessWidget {
-  const _MasonryTwoColumn({
-    required this.items,
-    required this.onTap,
-  });
-
-  final List<WallpaperItem> items;
-  final ValueChanged<WallpaperItem> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final left = <WallpaperItem>[];
-    final right = <WallpaperItem>[];
-    for (var i = 0; i < items.length; i++) {
-      if (i.isEven) {
-        left.add(items[i]);
-      } else {
-        right.add(items[i]);
-      }
-    }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            children: [
-              for (var i = 0; i < left.length; i++) ...[
-                WallpaperCard(
-                  item: left[i],
-                  heroTag: 'explore_${left[i].id}',
-                  onTap: () => onTap(left[i]),
-                ),
-                if (i < left.length - 1) const SizedBox(height: 12),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            children: [
-              const SizedBox(height: 18),
-              for (var i = 0; i < right.length; i++) ...[
-                WallpaperCard(
-                  item: right[i],
-                  heroTag: 'explore_${right[i].id}',
-                  onTap: () => onTap(right[i]),
-                ),
-                if (i < right.length - 1) const SizedBox(height: 12),
-              ],
-            ],
           ),
         ),
       ],

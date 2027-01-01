@@ -20,6 +20,7 @@ class WallpaperArtwork extends StatelessWidget {
     this.interactive3d = false,
     this.on3dAngleChanged,
     this.showOriginal = false,
+    this.cacheWidth,
   });
 
   final WallpaperItem item;
@@ -32,11 +33,13 @@ class WallpaperArtwork extends StatelessWidget {
   final bool interactive3d;
   final void Function(double rotX, double rotY)? on3dAngleChanged;
   final bool showOriginal;
+  final int? cacheWidth;
 
   @override
   Widget build(BuildContext context) {
     final edits = showOriginal ? null : (overrideEdits ?? item.photoEdits);
     final scene = overrideScene3d ?? item.scene3d;
+    final decodeW = (cacheWidth != null && cacheWidth! > 0) ? cacheWidth : null;
     Widget art;
 
     if (item.imageBytes != null) {
@@ -45,6 +48,7 @@ class WallpaperArtwork extends StatelessWidget {
         fit: fit,
         width: double.infinity,
         height: double.infinity,
+        cacheWidth: decodeW,
         gaplessPlayback: true,
       );
     } else if (scene != null) {
@@ -65,6 +69,7 @@ class WallpaperArtwork extends StatelessWidget {
         fit: fit,
         width: double.infinity,
         height: double.infinity,
+        cacheWidth: decodeW,
         gaplessPlayback: true,
         errorBuilder: (context, error, stackTrace) {
           return DecoratedBox(

@@ -7,6 +7,7 @@ import '../models/wallpaper_item.dart';
 import '../services/gallery_picker_service.dart';
 import '../state/app_state.dart';
 import '../theme/app_design_theme.dart';
+import '../widgets/common/prism_controls.dart';
 import '../widgets/lock_home_overlay.dart';
 import '../widgets/wallpaper_artwork.dart';
 import 'wallpaper_preview_screen.dart';
@@ -31,14 +32,7 @@ class _StudioScreenState extends State<StudioScreen> {
   double _scene3dZoom = 1.0;
   double _scene3dGlow = 0.72;
   bool _scene3dAutoOrbit = false;
-  final TextEditingController _bannerController = TextEditingController();
   final math.Random _rng = math.Random();
-
-  @override
-  void dispose() {
-    _bannerController.dispose();
-    super.dispose();
-  }
 
   WallpaperItem _buildDraft3dWallpaper() {
     final (palName, colors) = WallpaperCatalog.scene3dPalettes[_scene3dPaletteIdx];
@@ -375,362 +369,8 @@ class _StudioScreenState extends State<StudioScreen> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Text(
-                    'Lock Clock Typography (iOS & Custom)',
-                    style: TextStyle(
-                      color: theme.textPrimary,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final k in ClockStyle.values) ...[
-                          SizedBox(
-                            width: 78,
-                            child: _ChoicePill(
-                              label: k.label,
-                              selected: state.clockStyle == k,
-                              theme: theme,
-                              onTap: () => state.setClockStyle(k),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Lock Screen Widgets',
-                    style: TextStyle(
-                      color: theme.textPrimary,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      for (final w in LockWidgetRow.values) ...[
-                        Expanded(
-                          child: _ChoicePill(
-                            label: w.label,
-                            selected: state.lockWidgetRow == w,
-                            theme: theme,
-                            onTap: () => state.setLockWidgetRow(w),
-                          ),
-                        ),
-                        if (w != LockWidgetRow.values.last) const SizedBox(width: 6),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Device Preview Style',
-                    style: TextStyle(
-                      color: theme.textPrimary,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      for (final n in NotchPreviewStyle.values) ...[
-                        Expanded(
-                          child: _ChoicePill(
-                            label: n.label,
-                            selected: state.notchStyle == n,
-                            theme: theme,
-                            onTap: () => state.setNotchStyle(n),
-                          ),
-                        ),
-                        if (n != NotchPreviewStyle.values.last) const SizedBox(width: 8),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Clock Tint',
-                    style: TextStyle(
-                      color: theme.textPrimary,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        GestureDetector(
-                          onTap: () => state.setClockTint(null),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            margin: const EdgeInsets.only(right: 8),
-                            decoration: BoxDecoration(
-                              color: state.clockTint == null
-                                  ? theme.accent
-                                  : theme.surfaceElevated,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              'Auto',
-                              style: TextStyle(
-                                color: state.clockTint == null
-                                    ? theme.accentForeground
-                                    : theme.textPrimary,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                        for (final col in const [
-                          Colors.white,
-                          Color(0xFF1A1917),
-                          Color(0xFFE2C391),
-                          Color(0xFFB85D43),
-                          Color(0xFF95C5AE),
-                          Color(0xFF4FD1C5),
-                        ])
-                          GestureDetector(
-                            onTap: () => state.setClockTint(col),
-                            child: Container(
-                              width: 26,
-                              height: 26,
-                              margin: const EdgeInsets.only(right: 8),
-                              decoration: BoxDecoration(
-                                color: col,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: state.clockTint == col
-                                      ? theme.accent
-                                      : theme.border,
-                                  width: state.clockTint == col ? 2.5 : 1,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Clock Font',
-                    style: TextStyle(
-                      color: theme.textPrimary,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final f in ClockFontFamily.values) ...[
-                          SizedBox(
-                            width: 78,
-                            child: _ChoicePill(
-                              label: f.label,
-                              selected: state.clockFont == f,
-                              theme: theme,
-                              onTap: () => state.setClockFont(f),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Clock Time & Format',
-                    style: TextStyle(
-                      color: theme.textPrimary,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final mode in ClockTimeMode.values) ...[
-                          SizedBox(
-                            width: 74,
-                            child: _ChoicePill(
-                              label: mode == ClockTimeMode.custom
-                                  ? '${state.customClockTime.hour.toString().padLeft(2, '0')}:${state.customClockTime.minute.toString().padLeft(2, '0')}'
-                                  : mode.label,
-                              selected: state.clockTimeMode == mode,
-                              theme: theme,
-                              onTap: () async {
-                                if (mode == ClockTimeMode.custom) {
-                                  final picked = await showTimePicker(
-                                    context: context,
-                                    initialTime: state.customClockTime,
-                                  );
-                                  if (picked != null) {
-                                    state.setCustomClockTime(picked);
-                                  }
-                                } else {
-                                  state.setClockTimeMode(mode);
-                                }
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                        SizedBox(
-                          width: 58,
-                          child: _ChoicePill(
-                            label: '24h',
-                            selected: state.use24HourClock,
-                            theme: theme,
-                            onTap: () => state.setUse24HourClock(!state.use24HourClock),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        SizedBox(
-                          width: 58,
-                          child: _ChoicePill(
-                            label: 'Sec',
-                            selected: state.showClockSeconds,
-                            theme: theme,
-                            onTap: () => state.setShowClockSeconds(!state.showClockSeconds),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Clock Effect & Alignment',
-                    style: TextStyle(
-                      color: theme.textPrimary,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final e in ClockEffect.values) ...[
-                          SizedBox(
-                            width: 70,
-                            child: _ChoicePill(
-                              label: e.label,
-                              selected: state.clockEffect == e,
-                              theme: theme,
-                              onTap: () => state.setClockEffect(e),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                        for (final a in ClockAlign.values) ...[
-                          SizedBox(
-                            width: 66,
-                            child: _ChoicePill(
-                              label: a.label,
-                              selected: state.clockAlign == a,
-                              theme: theme,
-                              onTap: () => state.setClockAlign(a),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Date & Custom Banner',
-                    style: TextStyle(
-                      color: theme.textPrimary,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      for (final df in ClockDateFormat.values) ...[
-                        Expanded(
-                          child: _ChoicePill(
-                            label: df.label,
-                            selected: state.clockDateFormat == df,
-                            theme: theme,
-                            onTap: () => state.setClockDateFormat(df),
-                          ),
-                        ),
-                        if (df != ClockDateFormat.values.last) const SizedBox(width: 6),
-                      ],
-                    ],
-                  ),
-                  if (state.clockDateFormat == ClockDateFormat.customText) ...[
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: _bannerController,
-                      onChanged: state.setCustomClockBanner,
-                      style: TextStyle(color: theme.textPrimary, fontSize: 13),
-                      decoration: InputDecoration(
-                        hintText: 'Type custom front greeting or name...',
-                        hintStyle: TextStyle(color: theme.textSecondary, fontSize: 12.5),
-                        filled: true,
-                        fillColor: theme.surfaceElevated,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: theme.border),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: theme.border),
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Text(
-                        'Clock Size',
-                        style: TextStyle(
-                          color: theme.textPrimary,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        '${(state.clockScale * 100).round()}%',
-                        style: TextStyle(color: theme.textSecondary, fontSize: 11),
-                      ),
-                    ],
-                  ),
-                  SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      activeTrackColor: theme.accent,
-                      thumbColor: theme.accent,
-                      inactiveTrackColor: theme.surfaceElevated,
-                      trackHeight: 3,
-                    ),
-                    child: Slider(
-                      value: state.clockScale,
-                      min: 0.7,
-                      max: 1.35,
-                      onChanged: state.setClockScale,
-                    ),
-                  ),
+                  const ClockSettingsPanel(showOsNotice: true),
+                  const SizedBox(height: 10),
                   Row(
                     children: [
                       Expanded(
@@ -749,6 +389,23 @@ class _StudioScreenState extends State<StudioScreen> {
                         onChanged: state.setParallaxEnabled,
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 4),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: state.resetOnboarding,
+                      style: TextButton.styleFrom(
+                        foregroundColor: theme.textSecondary,
+                        padding: EdgeInsets.zero,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      icon: const Icon(Icons.explore_outlined, size: 16),
+                      label: const Text(
+                        'Replay Welcome Tour',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ),
                   ),
                 ],
               ),

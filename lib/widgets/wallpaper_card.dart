@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../models/wallpaper_item.dart';
@@ -32,6 +30,7 @@ class WallpaperCard extends StatelessWidget {
     );
     final isFav = state.isFavorite(item.id);
     final isActive = state.activeWallpaperId == item.id;
+    final thumbCacheWidth = editorial ? 900 : (compact ? 260 : 520);
 
     return GestureDetector(
       onTap: onTap,
@@ -64,9 +63,15 @@ class WallpaperCard extends StatelessWidget {
                 heroTag != null
                     ? Hero(
                         tag: heroTag!,
-                        child: WallpaperArtwork(item: item),
+                        child: WallpaperArtwork(
+                          item: item,
+                          cacheWidth: thumbCacheWidth,
+                        ),
                       )
-                    : WallpaperArtwork(item: item),
+                    : WallpaperArtwork(
+                        item: item,
+                        cacheWidth: thumbCacheWidth,
+                      ),
                 // Soft bottom scrim for crisp text legibility
                 const DecoratedBox(
                   decoration: BoxDecoration(
@@ -220,23 +225,18 @@ class _FavoriteButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: ClipOval(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.black.withValues(alpha: 0.34),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-            ),
-            child: Icon(
-              isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-              size: 16,
-              color: isFavorite ? const Color(0xFFFF7A6B) : Colors.white,
-            ),
-          ),
+      child: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.black.withValues(alpha: 0.48),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+        ),
+        child: Icon(
+          isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+          size: 16,
+          color: isFavorite ? const Color(0xFFFF7A6B) : Colors.white,
         ),
       ),
     );

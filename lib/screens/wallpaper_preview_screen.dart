@@ -10,6 +10,7 @@ import '../services/wallpaper_platform_service.dart';
 import '../services/wallpaper_renderer.dart';
 import '../state/app_state.dart';
 import '../theme/app_design_theme.dart';
+import '../widgets/common/prism_controls.dart';
 import '../widgets/lock_home_overlay.dart';
 import '../widgets/wallpaper_artwork.dart';
 
@@ -41,6 +42,7 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
   bool _showAdjust = false;
   int _adjustTab = 0; // 0 = Photo, 1 = Clock, 2 = 3D
   bool _saving = false;
+  bool _sharing = false;
   bool _applying = false;
 
   @override
@@ -71,13 +73,11 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
     if (_saving) return;
     setState(() => _saving = true);
     final state = AppStateScope.of(context);
-    if (!state.isFavorite(widget.item.id)) {
-      state.toggleFavorite(widget.item.id);
-    }
     final bytes = await WallpaperRenderer.renderItemBytes(
       widget.item,
       extraBlur: _blur,
       extraDim: _dim,
+      overrideEdits: _buildQuickEdits(),
       overrideScene3d: _scene3d,
       boundaryKey: _artKey,
     );
@@ -85,10 +85,52 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
       item: widget.item,
       renderedBytes: bytes,
     );
+    state.recordDownload(widget.item.id);
     if (!mounted) return;
     setState(() => _saving = false);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(result.message)),
+    );
+  }
+
+  Future<void> _handleShare() async {
+    if (_sharing) return;
+    setState(() => _sharing = true);
+    final bytes = await WallpaperRenderer.renderItemBytes(
+      widget.item,
+      extraBlur: _blur,
+      extraDim: _dim,
+      overrideEdits: _buildQuickEdits(),
+      overrideScene3d: _scene3d,
+      boundaryKey: _artKey,
+    );
+    final result = await WallpaperPlatformService.shareWallpaper(
+      item: widget.item,
+      renderedBytes: bytes,
+    );
+    if (!mounted) return;
+    setState(() => _sharing = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result.message)),
+    );
+  }
+
+  void _openCollectionSheet() {
+    final state = AppStateScope.of(context);
+    final theme = state.designTheme;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: theme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => _AddToCollectionSheet(
+        state: state,
+        theme: theme,
+        itemId: widget.item.id,
+      ),
     );
   }
 
@@ -208,6 +250,7 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
                           widget.item,
                           extraBlur: _blur,
                           extraDim: _dim,
+                          overrideEdits: _buildQuickEdits(),
                           overrideScene3d: _scene3d,
                           boundaryKey: _artKey,
                         );
@@ -217,6 +260,7 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
                             widget.item,
                             extraBlur: _blur + 12,
                             extraDim: (_dim + 0.18).clamp(0.0, 0.65),
+                            overrideEdits: _buildQuickEdits(),
                             overrideScene3d: _scene3d,
                           );
                         }
@@ -400,17 +444,7 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
 
     Widget canvasLayer = RepaintBoundary(
       key: _artKey,
-      child: parallaxActive
-          ? Transform(
-              alignment: Alignment.center,
-              transform: Matrix4.identity()
-                ..setEntry(3, 2, 0.0012)
-                ..rotateX(_tiltX)
-                ..rotateY(_tiltY)
-                ..scaleByDouble(1.06, 1.06, 1, 1),
-              child: artwork,
-            )
-          : artwork,
+      child: artwork,
     );
 
     if (parallaxActive) {
@@ -426,7 +460,15 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
           _tiltX = 0;
           _tiltY = 0;
         }),
-        child: canvasLayer,
+        child: Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 0.0012)
+            ..rotateX(_tiltX)
+            ..rotateY(_tiltY)
+            ..scaleByDouble(1.06, 1.06, 1, 1),
+          child: canvasLayer,
+        ),
       );
     }
 
@@ -474,7 +516,7 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
             child: SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 child: Row(
                   children: [
                     _GlassIconButton(
@@ -486,7 +528,7 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
                     const Spacer(),
                     if (_scene3d != null) ...[
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.45),
                           borderRadius: BorderRadius.circular(14),
@@ -495,10 +537,10 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.view_in_ar_rounded, size: 14, color: Colors.white),
+                            Icon(Icons.view_in_ar_rounded, size: 13, color: Colors.white),
                             SizedBox(width: 4),
                             Text(
-                              'Drag to spin',
+                              'Spin',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 10.5,
@@ -508,7 +550,7 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                     ],
                     if (widget.item.isUserPhoto) ...[
                       _GlassIconButton(
@@ -517,15 +559,29 @@ class _WallpaperPreviewScreenState extends State<WallpaperPreviewScreen> {
                         useDarkBackdrop: !_useDarkInk,
                         onTap: () => GalleryPickerService.editExisting(context, widget.item),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                     ],
+                    _GlassIconButton(
+                      icon: Icons.collections_bookmark_outlined,
+                      color: topBarInk,
+                      useDarkBackdrop: !_useDarkInk,
+                      onTap: _openCollectionSheet,
+                    ),
+                    const SizedBox(width: 6),
+                    _GlassIconButton(
+                      icon: _sharing ? Icons.hourglass_top_rounded : Icons.share_rounded,
+                      color: topBarInk,
+                      useDarkBackdrop: !_useDarkInk,
+                      onTap: _handleShare,
+                    ),
+                    const SizedBox(width: 6),
                     _GlassIconButton(
                       icon: Icons.info_outline_rounded,
                       color: topBarInk,
                       useDarkBackdrop: !_useDarkInk,
                       onTap: _openInfoSheet,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     _GlassIconButton(
                       icon: isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                       color: isFav ? const Color(0xFFFF7A6B) : topBarInk,
@@ -880,101 +936,7 @@ class _AdjustPanel extends StatelessWidget {
                           ),
                         ],
                       ),
-                    1 => Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                for (final style in ClockStyle.values)
-                                  _chipPill(style.label, state.clockStyle == style, () => state.setClockStyle(style)),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 7),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                for (final f in ClockFontFamily.values)
-                                  _chipPill(f.label, state.clockFont == f, () => state.setClockFont(f), useAccent: true),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 7),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                for (final mode in ClockTimeMode.values)
-                                  _chipPill(
-                                    mode.label,
-                                    state.clockTimeMode == mode,
-                                    () async {
-                                      if (mode == ClockTimeMode.custom) {
-                                        final picked = await showTimePicker(
-                                          context: context,
-                                          initialTime: state.customClockTime,
-                                        );
-                                        if (picked != null) {
-                                          state.setCustomClockTime(picked);
-                                        }
-                                      } else {
-                                        state.setClockTimeMode(mode);
-                                      }
-                                    },
-                                  ),
-                                _chipPill('24h', state.use24HourClock, () => state.setUse24HourClock(!state.use24HourClock), useAccent: true),
-                                _chipPill('Sec', state.showClockSeconds, () => state.setShowClockSeconds(!state.showClockSeconds), useAccent: true),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          _sliderRow(
-                            context,
-                            'Clock Size',
-                            '${(state.clockScale * 100).round()}%',
-                            state.clockScale,
-                            0.7,
-                            1.35,
-                            state.setClockScale,
-                          ),
-                          _sliderRow(
-                            context,
-                            'Clock Opacity',
-                            '${(state.clockOpacity * 100).round()}%',
-                            state.clockOpacity,
-                            0.45,
-                            1.0,
-                            state.setClockOpacity,
-                          ),
-                          const SizedBox(height: 4),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                for (final e in ClockEffect.values)
-                                  _chipPill(e.label, state.clockEffect == e, () => state.setClockEffect(e)),
-                                for (final a in ClockAlign.values)
-                                  _chipPill(a.label, state.clockAlign == a, () => state.setClockAlign(a), useAccent: true),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 7),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                for (final w in LockWidgetRow.values)
-                                  _chipPill(w.label, state.lockWidgetRow == w, () => state.setLockWidgetRow(w)),
-                                for (final df in ClockDateFormat.values)
-                                  _chipPill(df.label, state.clockDateFormat == df, () => state.setClockDateFormat(df), useAccent: true),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                    1 => const ClockSettingsPanel(darkSurface: true),
                     _ => Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -1313,6 +1275,156 @@ class _MetaStat extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AddToCollectionSheet extends StatefulWidget {
+  const _AddToCollectionSheet({
+    required this.state,
+    required this.theme,
+    required this.itemId,
+  });
+
+  final AppState state;
+  final AppDesignTheme theme;
+  final String itemId;
+
+  @override
+  State<_AddToCollectionSheet> createState() => _AddToCollectionSheetState();
+}
+
+class _AddToCollectionSheetState extends State<_AddToCollectionSheet> {
+  final TextEditingController _nameController = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    final theme = widget.theme;
+    return ListenableBuilder(
+      listenable: state,
+      builder: (ctx, _) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            14,
+            20,
+            20 + MediaQuery.of(ctx).viewInsets.bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: theme.border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Add to Collection',
+                style: TextStyle(
+                  color: theme.textPrimary,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _nameController,
+                      style: TextStyle(color: theme.textPrimary, fontSize: 13.5),
+                      decoration: InputDecoration(
+                        hintText: 'Create new collection...',
+                        hintStyle: TextStyle(
+                          color: theme.textSecondary,
+                          fontSize: 13,
+                        ),
+                        isDense: true,
+                        filled: true,
+                        fillColor: theme.surfaceElevated,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 11,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: theme.border),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: () {
+                      final name = _nameController.text.trim();
+                      if (name.isEmpty) return;
+                      state.createCollection(
+                        name,
+                        initialIds: [widget.itemId],
+                      );
+                      _nameController.clear();
+                    },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: theme.accent,
+                      foregroundColor: theme.accentForeground,
+                    ),
+                    child: const Text('Create'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (state.collections.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Text(
+                    'No collections yet — create one above.',
+                    style: TextStyle(color: theme.textSecondary, fontSize: 12.5),
+                  ),
+                )
+              else
+                for (final col in state.collections)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      col.wallpaperIds.contains(widget.itemId)
+                          ? Icons.check_circle_rounded
+                          : Icons.radio_button_unchecked_rounded,
+                      color: col.wallpaperIds.contains(widget.itemId)
+                          ? theme.accent
+                          : theme.textSecondary,
+                    ),
+                    title: Text(
+                      col.name,
+                      style: TextStyle(
+                        color: theme.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '${col.wallpaperIds.length} wallpapers',
+                      style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                    ),
+                    onTap: () =>
+                        state.toggleItemInCollection(col.id, widget.itemId),
+                  ),
+            ],
+          ),
         ),
       ),
     );

@@ -591,6 +591,9 @@ class _LockWidgetsStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
+    const wdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+    final dateShort = '${wdays[now.weekday - 1]} ${now.day}';
     final items = switch (row) {
       LockWidgetRow.none => <(IconData, String)>[],
       LockWidgetRow.weatherBattery => [
@@ -598,7 +601,7 @@ class _LockWidgetsStrip extends StatelessWidget {
           (Icons.battery_charging_full_rounded, '92%'),
         ],
       LockWidgetRow.calendarSteps => [
-          (Icons.calendar_today_rounded, 'SAT 26'),
+          (Icons.calendar_today_rounded, dateShort),
           (Icons.directions_walk_rounded, '6.4k'),
         ],
       LockWidgetRow.iosClassic => [
@@ -746,7 +749,12 @@ class HomeScreenOverlay extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'SAT · DEC 26',
+                            () {
+                              final now = DateTime.now();
+                              const wdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+                              const mons = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+                              return '${wdays[now.weekday - 1]} · ${mons[now.month - 1]} ${now.day}';
+                            }(),
                             style: TextStyle(
                               color: labelColor.withValues(alpha: 0.7),
                               fontSize: 11,

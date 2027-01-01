@@ -4,6 +4,8 @@ import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/wallpaper_item.dart';
+import '../services/wallpaper_platform_service.dart';
+import '../services/wallpaper_renderer.dart';
 import '../state/app_state.dart';
 import '../theme/app_design_theme.dart';
 import '../widgets/lock_home_overlay.dart';
@@ -72,11 +74,14 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
   ];
 
   late PhotoEditSettings _edits;
+  final List<PhotoEditSettings> _undoStack = [];
+  final List<PhotoEditSettings> _redoStack = [];
   late TextEditingController _titleController;
   late TextEditingController _captionController;
   _EditorTab _tab = _EditorTab.presets;
   PreviewMode _mode = PreviewMode.lockScreen;
   bool _compareOriginal = false;
+  bool _exporting = false;
   double _baseScale = 1.0;
 
   @override
@@ -96,7 +101,33 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
     super.dispose();
   }
 
-  WallpaperItem _buildDraft({String? id}) {
+  void _commitHistorySnapshot() {
+    _undoStack.add(_edits);
+    if (_undoStack.length > 30) {
+      _undoStack.removeAt(0);
+    }
+    _redoStack.clear();
+  }
+
+  void _undo() {
+    if (_undoStack.isEmpty) return;
+    setState(() {
+      _redoStack.add(_edits);
+      _edits = _undoStack.removeLast();
+      _captionController.text = _edits.captionText;
+    });
+  }
+
+  void _redo() {
+    if (_redoStack.isEmpty) return;
+    setState(() {
+      _undoStack.add(_edits);
+      _edits = _redoStack.removeLast();
+      _captionController.text = _edits.captionText;
+    });
+  }
+
+  WallpaperItem _buildDraft({String? id, String? localFileName}) {
     final title = _titleController.text.trim().isEmpty
         ? 'My Wallpaper'
         : _titleController.text.trim();
@@ -119,6 +150,7 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
       description:
           'Imported from gallery and customized with ${_edits.preset.label} grading in PrismWall.',
       imageBytes: widget.imageBytes,
+      localFileName: localFileName ?? widget.existingItem?.localFileName,
       photoEdits: _edits,
       artist: 'Your Gallery',
       resolution: 'Custom 9:16',
@@ -126,11 +158,35 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
   }
 
   void _resetAll() {
+    _commitHistorySnapshot();
     setState(() {
       _edits = const PhotoEditSettings();
       _captionController.clear();
       _compareOriginal = false;
     });
+  }
+
+  Future<void> _handleExportShare() async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    final state = AppStateScope.of(context);
+    final draft = _buildDraft(id: 'export_preview');
+    final bytes = await WallpaperRenderer.renderItemBytes(
+      draft,
+      overrideEdits: _edits,
+    );
+    final result = await WallpaperPlatformService.shareWallpaper(
+      item: draft,
+      renderedBytes: bytes,
+    );
+    if (widget.existingItem != null) {
+      state.recordDownload(widget.existingItem!.id);
+    }
+    if (!mounted) return;
+    setState(() => _exporting = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result.message)),
+    );
   }
 
   Future<void> _saveWithTitle() async {
@@ -186,13 +242,26 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
     );
 
     if (confirmed != true || !mounted) return;
-    final saved = _buildDraft();
+    final id = widget.existingItem?.id ?? 'photo_${DateTime.now().microsecondsSinceEpoch}';
+    final initialLocalFile = widget.existingItem?.localFileName;
+    final saved = _buildDraft(id: id, localFileName: initialLocalFile);
     if (widget.existingItem != null) {
       state.updateCustomWallpaper(saved);
     } else {
       state.addCustomWallpaper(saved);
     }
     state.setActiveWallpaper(saved.id);
+    if (initialLocalFile == null && WallpaperPlatformService.isAndroid) {
+      WallpaperPlatformService.saveCustomFile(
+        fileName: '$id.png',
+        bytes: widget.imageBytes,
+      ).then((localFile) {
+        if (localFile != null) {
+          state.updateCustomWallpaper(saved.copyWith(localFileName: localFile));
+        }
+      });
+    }
+    if (!mounted) return;
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -214,7 +283,10 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
         children: [
           // Interactive pan + pinch zoom canvas
           GestureDetector(
-            onScaleStart: (_) => _baseScale = _edits.scale,
+            onScaleStart: (_) {
+              _commitHistorySnapshot();
+              _baseScale = _edits.scale;
+            },
             onScaleUpdate: (details) {
               setState(() {
                 final nextScale = (_baseScale * details.scale).clamp(0.85, 3.2);
@@ -259,7 +331,7 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
                 ),
               ),
             ),
-          // Lock or Home screen overlay
+          // Lock or Home screen overlay (synced with ALL AppState front clock settings)
           IgnorePointer(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 220),
@@ -271,6 +343,20 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
                     child: LockScreenOverlay(
                       clockStyle: state.clockStyle,
                       useDarkInk: _edits.useDarkInk,
+                      widgetRow: state.lockWidgetRow,
+                      notchStyle: state.notchStyle,
+                      clockTint: state.clockTint,
+                      clockFont: state.clockFont,
+                      clockTimeMode: state.clockTimeMode,
+                      customClockTime: state.customClockTime,
+                      use24Hour: state.use24HourClock,
+                      showSeconds: state.showClockSeconds,
+                      clockScale: state.clockScale,
+                      clockOpacity: state.clockOpacity,
+                      clockAlign: state.clockAlign,
+                      dateFormat: state.clockDateFormat,
+                      customBanner: state.customClockBanner,
+                      clockEffect: state.clockEffect,
                     ),
                   ),
                 PreviewMode.homeScreen => Padding(
@@ -351,21 +437,41 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 4),
+                    _TopPillBtn(
+                      icon: Icons.undo_rounded,
+                      active: _undoStack.isNotEmpty,
+                      onTap: _undo,
+                    ),
+                    const SizedBox(width: 4),
+                    _TopPillBtn(
+                      icon: Icons.redo_rounded,
+                      active: _redoStack.isNotEmpty,
+                      onTap: _redo,
+                    ),
+                    const SizedBox(width: 4),
                     _TopPillBtn(
                       icon: Icons.compare_rounded,
                       active: _compareOriginal,
                       accent: theme.accent,
                       onTap: () => setState(() => _compareOriginal = !_compareOriginal),
                     ),
-                    const SizedBox(width: 5),
+                    const SizedBox(width: 4),
+                    _TopPillBtn(
+                      icon: _exporting ? Icons.hourglass_top_rounded : Icons.ios_share_rounded,
+                      onTap: _handleExportShare,
+                    ),
+                    const SizedBox(width: 4),
                     _TopPillBtn(
                       icon: _edits.useDarkInk
                           ? Icons.light_mode_rounded
                           : Icons.dark_mode_rounded,
-                      onTap: () => setState(
-                        () => _edits = _edits.copyWith(useDarkInk: !_edits.useDarkInk),
-                      ),
+                      onTap: () {
+                        _commitHistorySnapshot();
+                        setState(
+                          () => _edits = _edits.copyWith(useDarkInk: !_edits.useDarkInk),
+                        );
+                      },
                     ),
                     const SizedBox(width: 5),
                     GestureDetector(
@@ -503,7 +609,10 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
           const PhotoEditSettings(topScrim: 0, frameStyle: WallpaperFrameStyle.none),
         );
         return GestureDetector(
-          onTap: () => setState(() => _edits = preset.applyTo(_edits)),
+          onTap: () {
+            _commitHistorySnapshot();
+            setState(() => _edits = preset.applyTo(_edits));
+          },
           child: Column(
             children: [
               Container(
